@@ -16,7 +16,7 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import { createWalletClient, defineChain, http, publicActions, type Address, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { activity, record } from "./activity.js";
+import { activity, record, shortError } from "./activity.js";
 import { chainReads } from "./reads.js";
 import { vouchCheck, vouchInput } from "./vouch.js";
 
@@ -122,7 +122,7 @@ const facilitator = new x402Facilitator()
     if (!context.result.isValid) record(context, "refused", { reason: context.result.invalidReason });
   })
   .onVerifyFailure(async (context) => {
-    record(context, "refused", { reason: context.error.message });
+    record(context, "refused", { reason: shortError(context.error) });
   })
   .onBeforeSettle(vouchGate)
   .onAfterSettle(async (context) => {
@@ -130,7 +130,7 @@ const facilitator = new x402Facilitator()
     record(context, success ? "paid" : "refused", { reason: errorReason, tx: transaction || undefined });
   })
   .onSettleFailure(async (context) => {
-    record(context, "refused", { reason: context.error.message });
+    record(context, "refused", { reason: shortError(context.error) });
   });
 
 // Register the EVM exact scheme on Arc Testnet only
@@ -222,7 +222,7 @@ app.post("/verify", async (req, res) => {
   } catch (error) {
     console.error("Verify error:", error);
     res.status(500).json({
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: shortError(error),
     });
   } finally {
     console.log(
@@ -301,7 +301,7 @@ app.post("/settle", async (req, res) => {
     console.error("Settle error:", error);
 
     res.status(500).json({
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: shortError(error),
     });
   } finally {
     console.log(
@@ -321,7 +321,7 @@ app.get("/supported", async (req, res) => {
   } catch (error) {
     console.error("Supported error:", error);
     res.status(500).json({
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: shortError(error),
     });
   }
 });

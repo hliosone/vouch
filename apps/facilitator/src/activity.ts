@@ -18,13 +18,18 @@ const log: Activity[] = [];
 type Ctx = { paymentPayload: PaymentPayload; requirements: PaymentRequirements };
 type Extra = { reason?: string; tx?: string };
 
+/** First line of an error, without RPC URLs or call details. */
+export const shortError = (e: unknown): string =>
+  (e as { shortMessage?: string }).shortMessage ?? (e instanceof Error ? e.message.split("\n")[0]! : String(e));
+
 export function record(ctx: Ctx, outcome: Activity["outcome"], extra: Extra = {}): void {
   const auth = (ctx.paymentPayload.payload as { authorization?: { from?: string } }).authorization;
   log.unshift({
     time: new Date().toISOString(),
     payer: auth?.from ?? "",
-    payTo: ctx.requirements.payTo,
-    amount: ctx.requirements.amount,
+    // /verify is public, so only well-formed values reach the dashboard.
+    payTo: /^0x[0-9a-fA-F]{40}$/.test(String(ctx.requirements.payTo)) ? ctx.requirements.payTo : "",
+    amount: /^\d+$/.test(String(ctx.requirements.amount)) ? ctx.requirements.amount : "0",
     outcome,
     ...extra,
     resource: ctx.paymentPayload.resource?.url,
