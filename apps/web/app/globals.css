@@ -12,6 +12,9 @@
   --in: #0f7a5c;
   --alert: #c2361f;
   --sealed: #16244a;
+
+  --shadow-float: 0 18px 48px -18px rgb(16 32 80 / 26%), 0 2px 8px rgb(16 32 80 / 7%);
+  --shadow-card: 0 1px 2px rgb(16 32 80 / 5%), 0 12px 32px -20px rgb(16 32 80 / 22%);
   color-scheme: light;
 }
 
@@ -27,6 +30,9 @@
     --in: #4cc29b;
     --alert: #f0745c;
     --sealed: #9db4f0;
+
+    --shadow-float: 0 18px 48px -18px rgb(0 0 0 / 70%), 0 2px 8px rgb(0 0 0 / 40%);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px -20px rgb(0 0 0 / 60%);
     color-scheme: dark;
   }
 }
@@ -46,9 +52,15 @@
   --font-sans: 'Manrope Variable', Manrope, system-ui, sans-serif;
   --font-display: 'Montserrat', 'Manrope Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --ease-out-soft: cubic-bezier(0.22, 0.8, 0.3, 1);
 }
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
   body {
     background: var(--paper);
     color: var(--ink);
@@ -83,4 +95,143 @@
   letter-spacing: 0.12em;
   font-size: 11px;
   line-height: 1.2;
+}
+
+@keyframes v-rise {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+@keyframes v-pop {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+@keyframes v-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes v-scan {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(var(--scan, 180px));
+  }
+}
+@keyframes v-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* The x402 strip in the hero: the track fills left to right, each node lights as it passes, then it all clears the
+   same way. One 7 s loop. Without motion the strip shows its final state: every check passed, paid on Arc. */
+@keyframes v-track {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  40%,
+  49% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  50% {
+    transform: scaleX(1);
+    transform-origin: right;
+  }
+  90%,
+  100% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+}
+@keyframes v-node {
+  0% {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--muted);
+  }
+  3%,
+  50% {
+    background: var(--node-on);
+    border-color: var(--node-on);
+    color: var(--on-accent);
+  }
+  53%,
+  100% {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--muted);
+  }
+}
+@keyframes v-paid {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  45%,
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes v-wait {
+  0%,
+  38% {
+    opacity: 1;
+  }
+  43%,
+  86% {
+    opacity: 0;
+  }
+  91%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Hidden unless the loop runs: the end state has no waiting line. */
+.x402-wait {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .x402-wait {
+    animation: v-wait 7s ease infinite both;
+  }
+  .x402-track {
+    animation: v-track 7s var(--ease-out-soft) infinite both;
+  }
+  .x402-node {
+    animation: v-node 7s ease infinite both;
+    animation-delay: calc(var(--i) * 0.56s);
+  }
+  .x402-paid {
+    animation: v-paid 7s var(--ease-out-soft) infinite both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

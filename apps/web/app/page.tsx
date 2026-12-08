@@ -1,13 +1,60 @@
-import { BadgeCheck, ScrollText, Store, type LucideIcon } from 'lucide-react'
-import { LinkButton, Wordmark } from '@/components/ui'
+import type { ReactNode } from 'react'
+import { BadgeCheck, Check, ExternalLink, ScrollText, Tags, X, type LucideIcon } from 'lucide-react'
+import { AgentPass } from '@/components/agent-pass'
+import { ArcDivider, SiteFooter, SiteHeader } from '@/components/site-chrome'
+import { LinkButton, NetworkPill, Pill } from '@/components/ui'
+import { X402Strip } from '@/components/x402-strip'
+import { cn } from '@/lib/cn'
 
 const TX = 'https://explorer.testnet.arc.io/tx/'
-const ADDR = 'https://explorer.testnet.arc.io/address/'
 
-const POINTS: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: BadgeCheck, title: 'Verified human', text: 'An EU identity wallet proves the owner is over 18 and in the EU. Only a salted Merkle root goes on-chain.' },
-  { icon: ScrollText, title: 'Policy on-chain', text: 'The agent pays from its own smart account. Cap per payment, budget, payees, expiry and revocation are checked by the contract.' },
-  { icon: Store, title: 'Merchant requirements', text: 'A merchant asks for attributes in its x402 402. The facilitator only settles for an agent that was delegated them.' },
+// The three checks of the hero strip, in the same order, each with what it looks like.
+const POINTS: { icon: LucideIcon; check: string; title: string; text: string; demo: ReactNode }[] = [
+  {
+    icon: BadgeCheck,
+    check: 'Identity',
+    title: 'Verified human',
+    text: 'An EU identity wallet proves the owner is over 18 and in the EU. Only a salted Merkle root goes on-chain.',
+    demo: (
+      <>
+        <Pill tone="in">
+          <Check className="size-3" strokeWidth={2.8} aria-hidden="true" />
+          over18
+        </Pill>
+        <Pill tone="in">
+          <Check className="size-3" strokeWidth={2.8} aria-hidden="true" />
+          region EU
+        </Pill>
+        <span className="font-mono text-[12px] text-muted">root 0x9f2c...e41a</span>
+      </>
+    ),
+  },
+  {
+    icon: Tags,
+    check: 'Attributes',
+    title: 'Merchant requirements',
+    text: 'A merchant asks for attributes in its x402 402. The facilitator only settles for an agent that was delegated them.',
+    demo: (
+      <>
+        <span className="font-mono text-[12px] font-[600] text-ink">402</span>
+        <span className="text-[12.5px] text-muted">requires</span>
+        <Pill tone="accent">over18</Pill>
+      </>
+    ),
+  },
+  {
+    icon: ScrollText,
+    check: 'Policy',
+    title: 'Policy on-chain',
+    text: 'The agent pays from its own smart account. Cap per payment, budget, payees, expiry and revocation are checked by the contract.',
+    demo: (
+      <>
+        <Pill>10 USDC per payment</Pill>
+        <Pill>30 USDC budget</Pill>
+        <Pill>24 h</Pill>
+      </>
+    ),
+  },
 ]
 
 const STEPS = [
@@ -28,85 +75,196 @@ const LIVE: { step: string; result: string; ok: boolean; tx?: string }[] = [
 
 const short = (h: string) => `${h.slice(0, 6)}...${h.slice(-4)}`
 
-export default function Landing() {
+function Section({ id, title, intro, children, className }: { id: string; title: string; intro?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <main className="mx-auto w-full max-w-[1040px] px-5 sm:px-8">
-      <header className="flex h-16 items-center justify-between">
-        <Wordmark />
-        <nav className="flex gap-5 text-[14px] font-[600] text-muted">
-          <a href="/how-it-works.html" className="hover:text-ink">How it works</a>
-          <a href="/app" className="hover:text-ink">Dashboard</a>
-        </nav>
-      </header>
+    <section id={id} aria-labelledby={`${id}-title`} className={cn('mx-auto w-full max-w-[1120px] scroll-mt-16 px-4 py-16 sm:px-6 md:py-24', className)}>
+      <h2 id={`${id}-title`} className="max-w-[24ch] text-[30px] font-[740] leading-[1.1] tracking-[-0.03em] text-ink md:text-[40px]">
+        {title}
+      </h2>
+      {intro && <p className="mt-4 max-w-[60ch] text-pretty text-[16px] leading-[1.6] text-muted md:text-[17px]">{intro}</p>}
+      <div className="mt-10 md:mt-12">{children}</div>
+    </section>
+  )
+}
 
-      <section className="py-16 sm:py-24">
-        <h1 className="max-w-[16ch] text-[44px] font-[740] leading-[1.02] tracking-[-0.035em] sm:text-[64px]">Permissioned x402 for AI agents on Arc</h1>
-        <p className="mt-6 max-w-[52ch] text-[19px] leading-[1.5] text-muted">
-          x402 says how an agent pays. Vouch says whether it may: the human proves who they are, delegates attributes and sets the rules, and the agent pays alone in USDC inside them.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          <LinkButton href="/app">Open the dashboard</LinkButton>
-          <a href="/how-it-works.html" className="inline-flex min-h-11 items-center rounded-[14px] border border-line bg-surface px-5 text-[15px] font-[650] hover:border-accent">
-            See the architecture
-          </a>
+/** Concentric hairline arcs behind the pass, lit with the accent from above. */
+function ArcBackdrop() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-[-30%] bottom-[-6%] top-[-14%] [mask-image:radial-gradient(closest-side,black_55%,transparent)]">
+      <svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMax meet" className="absolute inset-0 h-full w-full" fill="none" stroke="var(--line)" strokeLinecap="round">
+        {[110, 170, 230, 290, 350].map((r, i) => (
+          <path key={r} d={`M ${400 - r} 520 A ${r} ${r} 0 0 1 ${400 + r} 520`} strokeWidth={i === 2 ? 1.6 : 1.2} />
+        ))}
+      </svg>
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(50% 45% at 50% 42%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 75%)' }} />
+    </div>
+  )
+}
+
+function Hero() {
+  return (
+    <section aria-labelledby="hero-title" className="relative overflow-x-clip">
+      <div className="mx-auto grid w-full max-w-[1120px] items-center gap-14 px-4 pb-10 pt-12 sm:px-6 md:pt-16 lg:grid-cols-[1fr_1.02fr] lg:gap-10 lg:pb-16 lg:pt-20">
+        <div>
+          <NetworkPill />
+          <h1 id="hero-title" className="mt-6 max-w-[14ch] text-balance text-[42px] font-[760] leading-[1.02] tracking-[-0.045em] text-ink sm:text-[56px] lg:text-[64px]">
+            Permissioned x402 for AI agents on Arc
+          </h1>
+          <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.6] text-muted md:text-[19px]">
+            x402 says how an agent pays. Vouch says whether it may: the human proves who they are, delegates attributes and sets the rules, and the agent pays alone in USDC inside them.
+          </p>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <LinkButton href="/app" className="min-h-12 px-7">
+              Open the dashboard
+            </LinkButton>
+            <LinkButton href="/how-it-works.html" variant="secondary" className="min-h-12 px-6">
+              See the architecture
+            </LinkButton>
+          </div>
         </div>
-        <ul className="mt-14 grid gap-4 sm:grid-cols-3">
-          {POINTS.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="rounded-[20px] border border-line bg-surface p-5">
-              <Icon className="size-5 text-accent" strokeWidth={1.6} aria-hidden="true" />
-              <h2 className="mt-4 text-[16px] font-[700]">{title}</h2>
-              <p className="mt-1.5 text-[14px] leading-[1.55] text-muted">{text}</p>
+
+        <div className="relative mx-auto w-full max-w-[520px] pb-2" role="img" aria-label="An agent pass for a shopping agent with over18 and region EU, a 10 USDC cap per payment and a 30 USDC budget, and an x402 payment passing the identity, attributes and policy checks before it settles on Arc">
+          <ArcBackdrop />
+          <div className="relative motion-safe:animate-[v-rise_700ms_var(--ease-out-soft)_both]">
+            <AgentPass
+              name="Shopping agent"
+              attributes={['over18', 'region EU']}
+              cap="10 USDC"
+              budget="30 USDC"
+              status={{ text: 'Active', tone: 'in' }}
+              className="mx-auto w-[94%] -rotate-[4deg] sm:mx-0 sm:w-[82%]"
+            />
+          </div>
+          <X402Strip className="relative z-10 mt-5 ml-auto w-full max-w-[390px] sm:-mt-6 sm:mr-[-4%] motion-safe:animate-[v-pop_450ms_var(--ease-out-soft)_450ms_both]" />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Checks() {
+  return (
+    <Section id="checks" title="Three checks before any USDC moves" intro="A plain x402 agent pays whoever asks. A Vouch agent only pays when the person behind it, the attributes it holds and its policy all agree.">
+      <ul className="grid overflow-hidden rounded-[24px] border border-line bg-surface shadow-[var(--shadow-card)] md:grid-cols-3">
+        {POINTS.map(({ icon: Icon, check, title, text, demo }, i) => (
+          <li key={title} className={cn('flex flex-col p-6 sm:p-7', i > 0 && 'border-t border-line md:border-l md:border-t-0')}>
+            <div className="flex items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full text-in" style={{ background: 'color-mix(in srgb, var(--in) 11%, transparent)' }}>
+                <Icon className="size-5" strokeWidth={1.7} aria-hidden="true" />
+              </span>
+              <span className="text-[13px] font-[680] text-muted">{check}</span>
+            </div>
+            <h3 className="mt-5 text-[18px] font-[740] tracking-[-0.01em] text-ink">{title}</h3>
+            <p className="mt-2 flex-1 text-[14.5px] leading-[1.6] text-muted">{text}</p>
+            <div className="mt-6 flex min-h-12 flex-wrap items-center gap-2 rounded-[14px] bg-paper px-3 py-2.5">{demo}</div>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
+function Steps() {
+  return (
+    <Section
+      id="how"
+      title="How it works"
+      intro={
+        <>
+          Four steps, from a wallet presentation to a refused payment.{' '}
+          <a href="/how-it-works.html" className="font-[650] text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+            Open the full explainer
+          </a>
+        </>
+      }
+    >
+      <ol className="relative grid gap-8 lg:grid-cols-4 lg:gap-6">
+        {/* The track: down the left on a phone, across the top on wide screens. */}
+        <span aria-hidden="true" className="absolute bottom-6 left-[21px] top-6 w-px bg-line lg:bottom-auto lg:left-6 lg:right-6 lg:top-[22px] lg:h-px lg:w-auto" />
+        {STEPS.map(([title, text], i) => {
+          const refuse = i === STEPS.length - 1
+          return (
+            <li key={title} className="relative grid content-start grid-cols-[44px_1fr] gap-4 lg:grid-cols-1">
+              <span
+                className={cn('grid size-11 place-items-center rounded-full border-[1.5px] bg-surface text-[15px] font-[760] tabular', refuse ? 'border-alert/50 text-alert' : 'border-accent/50 text-accent')}
+              >
+                {i + 1}
+              </span>
+              <div className="lg:pr-2">
+                <h3 className="text-[18px] font-[740] tracking-[-0.01em] text-ink lg:mt-1">{title}</h3>
+                <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted">{text}</p>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </Section>
+  )
+}
+
+function Live() {
+  return (
+    <Section id="live" title="Live on Arc Testnet" intro="One run of the demo. Refusals happen before any transaction, except the last one, which the contract itself rejects.">
+      <div className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-[var(--shadow-card)]">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5 sm:px-6">
+          <span className="text-[13px] font-[680] text-muted">Demo run</span>
+          <span className="text-[13px] font-[650] text-muted">
+            <span className="text-in">2 paid</span>, <span className="text-alert">4 refused</span>
+          </span>
+        </div>
+        <ul className="divide-y divide-line">
+          {LIVE.map((r) => (
+            <li key={r.step} className="grid grid-cols-[32px_1fr] items-start gap-x-3 gap-y-2 px-5 py-4 sm:px-6 md:grid-cols-[32px_1fr_auto_150px] md:items-center md:gap-x-5">
+              <span
+                className={cn('grid size-8 place-items-center rounded-full', r.ok ? 'text-in' : 'text-alert')}
+                style={{ background: `color-mix(in srgb, var(--${r.ok ? 'in' : 'alert'}) 12%, transparent)` }}
+              >
+                {r.ok ? <Check className="size-4" strokeWidth={2.6} aria-label="Paid" /> : <X className="size-4" strokeWidth={2.6} aria-label="Refused" />}
+              </span>
+              <p className="pt-1 text-[15px] leading-[1.45] text-ink md:pt-0">{r.step}</p>
+              <div className="col-start-2 flex flex-wrap items-center justify-between gap-3 md:contents">
+                <Pill tone={r.ok ? 'in' : 'alert'} className={cn(!r.ok && r.result.includes('_') && 'font-mono text-[11.5px]')}>
+                  {r.result}
+                </Pill>
+                <span className="md:text-right">
+                  {r.tx ? (
+                    <a href={TX + r.tx} target="_blank" rel="noreferrer" title={r.tx} className="inline-flex min-h-9 items-center gap-1.5 font-mono text-[13px] text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+                      {short(r.tx)}
+                      <ExternalLink className="size-3.5 text-muted" strokeWidth={2} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <span className="text-[13px] text-muted">No transaction</span>
+                  )}
+                </span>
+              </div>
             </li>
           ))}
         </ul>
-      </section>
+      </div>
+    </Section>
+  )
+}
 
-      <section className="border-t border-line py-14">
-        <h2 className="text-[28px] font-[720] tracking-[-0.02em]">How it works</h2>
-        <ol className="mt-6 grid gap-4 sm:grid-cols-2">
-          {STEPS.map(([title, text], i) => (
-            <li key={title} className="rounded-[20px] border border-line bg-surface p-5">
-              <span className="text-[13px] font-[700] text-accent">Step {i + 1}</span>
-              <h3 className="mt-1 text-[17px] font-[700]">{title}</h3>
-              <p className="mt-1.5 text-[14.5px] leading-[1.55] text-muted">{text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="border-t border-line py-14">
-        <h2 className="text-[28px] font-[720] tracking-[-0.02em]">Live on Arc Testnet</h2>
-        <p className="mt-2 max-w-[60ch] text-[15px] text-muted">One run of the demo. Refusals happen before any transaction, except the last one, which the contract itself rejects.</p>
-        <div className="mt-6 overflow-x-auto rounded-[20px] border border-line bg-surface">
-          <table className="w-full text-left text-[14.5px]">
-            <thead className="text-[13px] text-muted">
-              <tr className="border-b border-line">
-                <th className="px-5 py-3 font-[600]">Step</th>
-                <th className="px-5 py-3 font-[600]">Result</th>
-                <th className="px-5 py-3 font-[600]">Transaction</th>
-              </tr>
-            </thead>
-            <tbody>
-              {LIVE.map((r) => (
-                <tr key={r.step} className="border-b border-line last:border-0">
-                  <td className="px-5 py-3">{r.step}</td>
-                  <td className={`whitespace-nowrap px-5 py-3 font-[650] ${r.ok ? 'text-in' : 'text-alert'}`}>{r.result}</td>
-                  <td className="whitespace-nowrap px-5 py-3 font-mono text-[13px]">
-                    {r.tx ? <a href={TX + r.tx} target="_blank" rel="noreferrer" className="underline decoration-line underline-offset-2 hover:decoration-ink">{short(r.tx)}</a> : <span className="text-muted">none</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <footer className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line py-8 text-[13px] text-muted">
-        <span>Arc Testnet only</span>
-        <a href={ADDR + '0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac'} target="_blank" rel="noreferrer" className="hover:text-ink">VouchRegistry</a>
-        <a href={ADDR + '0x6a0cd6ded952d73f5026f4eb6cb2cfef6d8b944a'} target="_blank" rel="noreferrer" className="hover:text-ink">AgentAccountFactory</a>
-        <span>Contracts built with Arc Studio</span>
-      </footer>
-    </main>
+export default function Landing() {
+  return (
+    <>
+      <SiteHeader>
+        <a href="/how-it-works.html" className="hidden min-h-11 items-center rounded-[12px] px-3 text-[14.5px] font-[620] text-muted hover:text-ink min-[400px]:inline-flex">
+          How it works
+        </a>
+        <LinkButton href="/app" className="px-4 text-[14px]">
+          Open the dashboard
+        </LinkButton>
+      </SiteHeader>
+      <main>
+        <Hero />
+        <Checks />
+        <ArcDivider />
+        <Steps />
+        <ArcDivider />
+        <Live />
+      </main>
+      <SiteFooter />
+    </>
   )
 }
