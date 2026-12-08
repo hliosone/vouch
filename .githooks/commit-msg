@@ -1,0 +1,6 @@
+#!/bin/sh
+# Reject AI attribution and em dashes in commit messages.
+if grep -qiE 'co-authored-by|generated with|claude' "$1" || grep -q '—' "$1"; then
+  echo "commit-msg: attribution or em dash not allowed" >&2
+  exit 1
+fi
