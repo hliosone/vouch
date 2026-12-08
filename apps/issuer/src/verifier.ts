@@ -63,7 +63,9 @@ export function createEudiVerifier(o: {
 }): IdentityVerifier {
   const f = o.fetch ?? fetch;
   const backend = (o.backend ?? DEFAULT_VERIFIER).replace(/\/+$/, "");
-  const loadCas = o.loadCas ?? (() => eudiTestCas(f));
+  // EUDIW_EXTRA_ISSUER_CA (base64 PEM) also trusts our test PID issuer (scripts/test-pid-issuer).
+  const extra = process.env.EUDIW_EXTRA_ISSUER_CA ? Buffer.from(process.env.EUDIW_EXTRA_ISSUER_CA, "base64").toString("utf8").trim() : "";
+  const loadCas = o.loadCas ?? (async () => [await eudiTestCas(f), extra].filter(Boolean).join("\n"));
   const log = o.log ?? ((m: string) => console.log(m));
   const short = (tx: string) => tx.slice(0, 8);
 
