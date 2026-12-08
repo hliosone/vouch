@@ -11,7 +11,13 @@ Contracts are already on Arc Testnet; nothing on-chain is redeployed.
 | shopify | `npm run start -w @vouch/shopify` | `MERCHANT_ADDRESS`, `FACILITATOR_URL`, `SHOPIFY_SHOP`, `SHOPIFY_ADMIN_TOKEN` |
 | web | build `npm run build -w @vouch/web`, start `npm run start -w @vouch/web` | `NEXT_PUBLIC_ISSUER_URL`, `NEXT_PUBLIC_FACILITATOR_URL`, `NEXT_PUBLIC_VOUCH_REGISTRY`, `NEXT_PUBLIC_AGENT_FACTORY`, `NEXT_PUBLIC_AGENT_FACTORY_V2`, `NEXT_PUBLIC_MERCHANT_ADDRESS` |
 
-Every service reads `PORT` from Railway. Install command: `npm ci` (tsx is a runtime dependency).
+Every service builds from the root `Dockerfile` and reads `PORT` from Railway. Set `APP` on each service to its name
+(`facilitator`, `issuer`, `merchant`, `shopify`, `web`); the web image is built with the `NEXT_PUBLIC_*` values as build
+arguments. Merchant and shopify wait for the facilitator's `/supported` before serving.
+
+Live deployment: web https://web-production-8134e2cc.up.railway.app, facilitator
+https://facilitator-production-f6f66aa3.up.railway.app, issuer https://issuer-production-53c21eef.up.railway.app,
+merchant https://merchant-production-6a02263d.up.railway.app, shopify https://shopify-production-7aafdf00.up.railway.app.
 
 ## Order
 

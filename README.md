@@ -27,6 +27,13 @@ enforced off-chain. Merchants that must sell only to adults or only within the E
 
 Only a salted root goes on-chain: no name, birth date or country. The interface between all parts is [SPEC.md](SPEC.md).
 
+## Try it
+
+- Site and dashboard: https://web-production-8134e2cc.up.railway.app (MetaMask on Arc Testnet; real EUDI wallet or the demo identity)
+- Facilitator: https://facilitator-production-f6f66aa3.up.railway.app (`/supported`, `/activity`)
+- Demo merchant API: https://merchant-production-6a02263d.up.railway.app/api/brief (answers 402)
+- Shopify pay service: https://shopify-production-7aafdf00.up.railway.app/products
+
 ## Live on Arc Testnet
 
 - VouchRegistry [0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac](https://explorer.testnet.arc.io/address/0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac)
