@@ -35,3 +35,10 @@ Same flow from the web dashboard, signed in MetaMask. The agent's ERC-8004 id is
 | Link account | The account records its agentId, closing the loop | [0xd169...623c](https://explorer.testnet.arc.io/tx/0xd16914f37e6600ddd0bfdc8205b17cec87ea9a901f752dcf8b0fae000642623c) |
 | Revoke, then restore | One click each | [0xa25e...503f](https://explorer.testnet.arc.io/tx/0xa25e44f4116588a55cc95ce3eb2849ca20b39445e3efd4a2294d7865a6c0503f), [0x72e1...3b48](https://explorer.testnet.arc.io/tx/0x72e10e0e383fc479bb5171f9dd0b115f39ffb832b84bf9daa009026f77923b48) |
 | Agent buys a postcard on Shopify with the copied bundle | Paid over x402, order #1013 | [0xfae1...2135](https://explorer.testnet.arc.io/tx/0xfae16042ef57cfd154c56a09de15dfda6432529eaffe05e1d277a078b6a82135) |
+
+## One-transaction setup (AgentAccountFactoryV2)
+
+| Step | Result | Transaction |
+|---|---|---|
+| `setup()`: ERC-8004 register, account deploy, 0.01 USDC funding by permit, metadata, NFT to the human | one transaction, agent #898446 | [0xcecb...9a64](https://explorer.testnet.arc.io/tx/0xcecba9147f5f0180d8325d22db1c45bcfc09c37a43e7f1225aa95a7362779a64) |
+| That account buys the 18+ wine with region only delegated | refused MISSING_ATTRIBUTE (identity and attestation passed) | none |

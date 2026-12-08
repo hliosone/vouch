@@ -6,7 +6,8 @@
   "scripts": {
     "pay": "tsx src/pay.ts",
     "setup": "tsx src/setup.ts",
-    "bypass": "tsx src/bypass.ts"
+    "bypass": "tsx src/bypass.ts",
+    "quick-setup": "tsx src/quick-setup.ts"
   },
   "dependencies": {
     "@vouch/core": "*",

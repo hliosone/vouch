@@ -159,6 +159,25 @@ export const factoryAbi = parseAbi([
   "event AccountCreated(address indexed owner, address indexed account, address signer)",
 ]);
 
+/** One-transaction setup: register the ERC-8004 agent, deploy and fund the account (EIP-2612 permit), bind both. */
+export const factoryV2Abi = parseAbi([
+  "struct Policy { uint256 perTxCap; uint256 budget; uint64 expiresAt; address[] payees; }",
+  "function setup(address signer, Policy p, bytes32[] delegatedLeaves, string agentURI, uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s) returns (address account, uint256 agentId)",
+  "event AccountCreated(address indexed owner, address indexed account, address signer)",
+  "event AgentSetUp(address indexed account, uint256 indexed agentId)",
+]);
+
+/** EIP-2612 permit on Arc USDC, signed by the human so the factory can fund the account in the same transaction. */
+export const permitTypes = {
+  Permit: [
+    { name: "owner", type: "address" },
+    { name: "spender", type: "address" },
+    { name: "value", type: "uint256" },
+    { name: "nonce", type: "uint256" },
+    { name: "deadline", type: "uint256" },
+  ],
+} as const;
+
 export const registryAbi = parseAbi([
   "function issuer() view returns (address)",
   "function attest(address human, bytes32 root, uint64 expiresAt)",

@@ -5,11 +5,11 @@ Contracts are already on Arc Testnet; nothing on-chain is redeployed.
 
 | Service | Start command | Variables |
 |---|---|---|
-| facilitator | `npm run start -w @vouch/facilitator` | `FACILITATOR_PK`, `VOUCH_REGISTRY`, `AGENT_FACTORY` |
+| facilitator | `npm run start -w @vouch/facilitator` | `FACILITATOR_PK`, `VOUCH_REGISTRY`, `AGENT_FACTORY`, `AGENT_FACTORY_V2` |
 | issuer | `npm run start -w @vouch/issuer` | `ISSUER_PK`, `VOUCH_REGISTRY`, `IDENTITY_MODE` (`mock` or `live`) |
 | merchant | `npm run start -w @vouch/merchant` | `MERCHANT_ADDRESS`, `FACILITATOR_URL` |
 | shopify | `npm run start -w @vouch/shopify` | `MERCHANT_ADDRESS`, `FACILITATOR_URL`, `SHOPIFY_SHOP`, `SHOPIFY_ADMIN_TOKEN` |
-| web | build `npm run build -w @vouch/web`, start `npm run start -w @vouch/web` | `NEXT_PUBLIC_ISSUER_URL`, `NEXT_PUBLIC_FACILITATOR_URL`, `NEXT_PUBLIC_VOUCH_REGISTRY`, `NEXT_PUBLIC_AGENT_FACTORY`, `NEXT_PUBLIC_MERCHANT_ADDRESS` |
+| web | build `npm run build -w @vouch/web`, start `npm run start -w @vouch/web` | `NEXT_PUBLIC_ISSUER_URL`, `NEXT_PUBLIC_FACILITATOR_URL`, `NEXT_PUBLIC_VOUCH_REGISTRY`, `NEXT_PUBLIC_AGENT_FACTORY`, `NEXT_PUBLIC_AGENT_FACTORY_V2`, `NEXT_PUBLIC_MERCHANT_ADDRESS` |
 
 Every service reads `PORT` from Railway. Install command: `npm ci` (tsx is a runtime dependency).
 

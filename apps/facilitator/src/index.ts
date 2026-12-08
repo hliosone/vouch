@@ -97,7 +97,8 @@ const evmSigner = toFacilitatorEvmSigner({
 const reads = chainReads(
   viemClient as unknown as PublicClient,
   process.env.VOUCH_REGISTRY as Address | undefined,
-  process.env.AGENT_FACTORY as Address | undefined,
+  // V1 and V2 factories both deploy AgentAccounts.
+  [process.env.AGENT_FACTORY, process.env.AGENT_FACTORY_V2].filter(Boolean) as Address[],
 );
 
 type Ctx = { paymentPayload: PaymentPayload; requirements: PaymentRequirements };
