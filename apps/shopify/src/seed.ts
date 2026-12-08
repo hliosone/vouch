@@ -4,7 +4,7 @@ import type { Shopify } from "./shopify.js";
 
 const DEMO: { title: string; price: string; attributes: Record<string, string> | null }[] = [
   { title: "Wine, Grand Cru (18+)", price: "3.00", attributes: { over18: "true" } },
-  { title: "EU travel eSIM, 5 GB (EU residents)", price: "2.00", attributes: { region: "EU" } },
+  { title: "EU travel eSIM, 5 GB (EU only)", price: "2.00", attributes: { region: "EU" } },
   { title: "Postcard", price: "1.00", attributes: null },
 ];
 
