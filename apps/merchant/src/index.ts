@@ -9,7 +9,7 @@ const payTo = process.env.MERCHANT_ADDRESS;
 if (!payTo) throw new Error("MERCHANT_ADDRESS is not set");
 
 const url = process.env.FACILITATOR_URL ?? "http://localhost:4020";
-const port = Number(process.env.MERCHANT_PORT ?? 4021);
+const port = Number((process.env.PORT || process.env.MERCHANT_PORT) ?? 4021);
 
 createApp(new HTTPFacilitatorClient({ url }), payTo).listen(port, () => {
   console.log(`merchant on http://localhost:${port}, payTo ${payTo}, facilitator ${url}`);

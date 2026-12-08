@@ -5,7 +5,7 @@ import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { createApp } from "./app.js";
 import { need, shopifyFromEnv } from "./env.js";
 
-const port = Number(process.env.SHOPIFY_PORT ?? 4023);
+const port = Number((process.env.PORT || process.env.SHOPIFY_PORT) ?? 4023);
 const facilitatorUrl = process.env.FACILITATOR_URL ?? "http://localhost:4020";
 const dryRun = process.env.DRY_RUN === "true";
 
