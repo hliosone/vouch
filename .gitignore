@@ -10,3 +10,4 @@ contracts/broadcast
 contracts/lib
 .run/
 .env.local
+apps/web/AGENTS.md
