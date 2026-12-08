@@ -16,7 +16,7 @@ enforced off-chain. Merchants that must sell only to adults or EU residents have
 
 | Piece | What it does | Where |
 |---|---|---|
-| Issuer | Verifies a PID over OpenID4VP (EU reference verifier, or mock mode labelled demo), keeps predicates only (`over18`, `region`), writes a salted Merkle root on-chain | `apps/issuer` |
+| Issuer | Verifies a PID over OpenID4VP with the EU reference verifier (or a labelled demo identity), keeps predicates only (`over18`, `region`), writes a salted Merkle root on-chain | `apps/issuer` |
 | VouchRegistry | One opaque attestation root per human | `contracts/src/VouchRegistry.sol` |
 | AgentAccount | The agent's smart account. Owner = human, signer = agent key. ERC-1271 `isValidSignature` accepts a USDC EIP-3009 authorization only within the policy: cap per payment, budget, payees, expiry, revocation | `contracts/src/AgentAccount.sol` |
 | ERC-8004 | The agent's identity (already deployed on Arc), owned by the human, pointing to its account | `0x8004A818...BD9e` |
@@ -45,12 +45,16 @@ scripts/dev.sh              # all services, then open http://localhost:3000
 
 Tests: [docs/TESTING.md](docs/TESTING.md). Deployment: [docs/DEPLOY.md](docs/DEPLOY.md). Demo script: [docs/DEMO.md](docs/DEMO.md).
 
-## Limits
+## Design notes
 
-- Merchant attribute requirements are enforced by the facilitator before settlement. The owner's policy is enforced
-  on-chain by the account in every case.
-- The budget is a net budget: USDC sent to the account outside `fund` adds to what the agent may spend, never to what
-  the owner can lose.
-- Identity runs in mock mode for the demo; live mode targets the EU reference verifier and was tested on fixtures.
+- **Where each rule lives.** The owner's spending policy is enforced on-chain by the agent account on every
+  transfer, whoever submits it. Merchant attribute requirements are checked by the facilitator before it settles,
+  because only the merchant knows what it requires.
+- **Net budget.** The budget caps what the owner can lose: spent = funds added minus balance. USDC someone else sends
+  to the account can be spent on top, never the owner's money.
+- **Real or demo identity.** The issuer verifies a real EUDI PID through the EU reference verifier (tested with a
+  Paradym wallet and a test PID). A labelled demo identity is offered next to it for people without a wallet.
+- **What Vouch controls.** Only the issuer key can write attestations. Vouch cannot move funds, change a policy or
+  act for an agent: accounts and agent identities belong to the human.
 
 Testnet only.

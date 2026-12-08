@@ -42,3 +42,15 @@ Same flow from the web dashboard, signed in MetaMask. The agent's ERC-8004 id is
 |---|---|---|
 | `setup()`: ERC-8004 register, account deploy, 0.01 USDC funding by permit, metadata, NFT to the human | one transaction, agent #898446 | [0xcecb...9a64](https://explorer.testnet.arc.io/tx/0xcecba9147f5f0180d8325d22db1c45bcfc09c37a43e7f1225aa95a7362779a64) |
 | That account buys the 18+ wine with region only delegated | refused MISSING_ATTRIBUTE (identity and attestation passed) | none |
+
+## Real EUDI credential (Paradym wallet)
+
+A test PID (SD-JWT VC, `urn:eudi:pid:1`) was issued to a Paradym wallet by `scripts/test-pid-issuer` (OpenID4VCI,
+own test CA). It was presented over OpenID4VP and verified by the EU reference verifier (verifier-backend.eudiw.dev),
+which trusted that CA through `issuer_chain`. Nationality was outside the EU.
+
+| Step | Result | Transaction |
+|---|---|---|
+| Attestation from the verified PID (over18 = true, region = NON_EU) | attested | [0x02a7...d040](https://explorer.testnet.arc.io/tx/0x02a74eda47b0ab48c3421180116813ed04ac15bc97c5d62f91202e589958d040) |
+| Agent #898445 buys the EU-only eSIM | refused MISSING_ATTRIBUTE | none |
+| Same agent buys the 18+ wine | paid, Shopify order #1014 | [0xc481...294f](https://explorer.testnet.arc.io/tx/0xc4811a5a9d6cbc8acae96fe00e22d32e2c66ef435fcc7e900da035ed8599294f) |
