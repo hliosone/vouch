@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Ban, Check, ClipboardCopy, ExternalLink, RotateCcw, TriangleAlert } from 'lucide-react'
 import { formatUnits, type Address } from 'viem'
-import { agentBundle, delegateLeaves, readAccount, setRevoked, type AccountState } from '@/lib/account'
+import { agentBundle, delegateLeaves, readAccount, setDelegation, setRevoked, type AccountState } from '@/lib/account'
 import { addressUrl, agentUrl, errorText } from '@/lib/chain'
-import type { Identity, SavedAgent } from '@/lib/store'
+import { saveAgent, type Identity, type SavedAgent } from '@/lib/store'
 import { useStep } from '@/lib/use-step'
 import { cn } from '@/lib/cn'
 import { AgentPass, attrLabel, type PassStatus } from './agent-pass'
@@ -47,8 +47,21 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
       return state!.revoked ? 'Restored' : 'Revoked'
     })
 
+  // What the human chose to delegate; kept so a new attestation can be delegated again.
+  const [chosen, setChosen] = useState<string[]>(agent.delegatedKeys ?? [])
+  const [editing, runEdit] = useStep()
   // Attributes the human delegated that the account does not hold for the current attestation.
-  const stale = state ? (agent.delegatedKeys ?? []).filter((k) => identity?.leaves[k] && !state.delegatedKeys.includes(k)) : []
+  const stale = state ? chosen.filter((k) => identity?.leaves[k] && !state.delegatedKeys.includes(k)) : []
+
+  const onDelegation = (key: string, on: boolean) =>
+    runEdit(on ? `Delegating ${key}...` : `Taking back ${key}...`, async () => {
+      await setDelegation(human, agent.account, identity!.leaves[key]!, on)
+      const next = on ? [...new Set([...chosen, key])] : chosen.filter((k) => k !== key)
+      setChosen(next)
+      saveAgent(human, { ...agent, delegatedKeys: next })
+      await load()
+      return on ? `${chip(key)} delegated` : `${chip(key)} taken back`
+    })
 
   const onRedelegate = () =>
     runRedelegate('Delegating...', async () => {
@@ -115,7 +128,26 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
                 <span className={status!.tone === 'in' ? 'text-in' : 'text-alert'}>{status!.text}</span>
               </Row>
               <Row label="Per payment cap">{usdc(state.perTxCap)}</Row>
-              <Row label="Delegated">{state.delegatedKeys.map(chip).join(', ') || 'None'}</Row>
+              <Row label="Delegated">
+                <span className="flex flex-wrap justify-end gap-1.5">
+                  {Object.keys(identity?.leaves ?? {}).map((k) => {
+                    const on = state.delegatedKeys.includes(k)
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        disabled={editing.tone === 'busy'}
+                        onClick={() => onDelegation(k, !on)}
+                        title={on ? `Take ${chip(k)} back from this agent` : `Delegate ${chip(k)} to this agent`}
+                        className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[13px] font-[650] transition-colors disabled:opacity-50 ${on ? 'border-accent bg-accent/10 text-accent hover:bg-accent/20' : 'border-line text-muted hover:border-accent hover:text-accent'}`}
+                      >
+                        {chip(k)} <span aria-hidden="true">{on ? '×' : '+'}</span>
+                      </button>
+                    )
+                  })}
+                </span>
+              </Row>
+              <Status {...editing} />
               <Row label="Agent ID">
                 {state.agentId === '0' ? (
                   <span className="text-muted">Not registered</span>

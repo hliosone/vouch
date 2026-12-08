@@ -92,6 +92,11 @@ export async function delegateLeaves(human: Address, account: Address, leaves: H
   }
 }
 
+/** Gives or takes back one attribute: the account only accepts disclosures whose leaf it holds. */
+export async function setDelegation(human: Address, account: Address, leaf: Hex, on: boolean) {
+  await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setDelegated', args: [leaf, on] }))
+}
+
 export async function setRevoked(human: Address, account: Address, on: boolean) {
   await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setRevoked', args: [on] }))
 }
