@@ -1,7 +1,7 @@
 // Client for the issuer service (apps/issuer, port 4022). Shapes follow apps/issuer/src/sessions.ts.
-import { attestationMessage, leafHash, type Disclosure } from '@vouch/core'
+import { attestationMessage, leafHash, registryAbi, type Disclosure } from '@vouch/core'
 import type { Address, Hex } from 'viem'
-import { wallet } from './chain'
+import { publicClient, wallet } from './chain'
 import { config } from './config'
 import type { Identity } from './store'
 
@@ -37,5 +37,12 @@ export async function getSession(id: string): Promise<SessionView> {
 export function toIdentity(human: Address, s: Extract<SessionView, { state: 'verified' }>): Identity {
   const leaves = Object.fromEntries(s.disclosures.map((d) => [d.key, leafHash(human, d)]))
   const attributes = Object.fromEntries(s.disclosures.map((d) => [d.key, d.value]))
-  return { attributes, disclosures: s.disclosures, leaves, txHash: s.attestTx }
+  return { attributes, disclosures: s.disclosures, leaves, txHash: s.attestTx, root: s.root }
+}
+
+/** The saved disclosures only prove something while their root is the human's current, valid attestation on-chain. */
+export async function attestationCurrent(human: Address, root: Hex | undefined): Promise<boolean> {
+  if (!config.registry || !root) return false
+  const [onchain, expiresAt, revoked] = await publicClient.readContract({ address: config.registry, abi: registryAbi, functionName: 'attestationOf', args: [human] })
+  return onchain === root && !revoked && expiresAt > BigInt(Math.floor(Date.now() / 1000))
 }

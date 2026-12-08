@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { Address } from 'viem'
-import { addressUrl, connect, errorText } from '@/lib/chain'
+import { addressUrl, arc, connect, errorText } from '@/lib/chain'
 import { loadAgent, loadIdentity, type Identity, type SavedAgent } from '@/lib/store'
 import { ActivityCard } from './activity-card'
 import { AgentCard } from './agent-card'
@@ -36,8 +36,16 @@ export function Dashboard() {
     const eth = window.ethereum
     if (!eth) return
     const onAccounts = (accounts: Address[]) => setHuman(accounts[0])
+    // Every write targets Arc: if the wallet moves to another network, ask it to come back.
+    const onChain = (id: string) => {
+      if (Number(id) !== arc.id) connect().catch((e) => setError(errorText(e)))
+    }
     eth.on('accountsChanged', onAccounts)
-    return () => eth.removeListener('accountsChanged', onAccounts)
+    eth.on('chainChanged', onChain)
+    return () => {
+      eth.removeListener('accountsChanged', onAccounts)
+      eth.removeListener('chainChanged', onChain)
+    }
   }, [])
 
   const onIdentity = useCallback((i: Identity) => setIdentity(i), [])

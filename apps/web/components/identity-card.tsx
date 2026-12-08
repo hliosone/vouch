@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import type { Address } from 'viem'
 import { txUrl, errorText } from '@/lib/chain'
-import { getSession, startSession, toIdentity, type Started } from '@/lib/issuer'
+import { attestationCurrent, getSession, startSession, toIdentity, type Started } from '@/lib/issuer'
 import { saveIdentity, type Identity } from '@/lib/store'
 import { Button, Card, HashChip, Row, Status } from './ui'
 
@@ -13,6 +13,12 @@ const show = (v: string) => (v === 'true' ? 'Yes' : v === 'false' ? 'No' : v)
 export function IdentityCard({ human, identity, onIdentity }: { human: Address; identity?: Identity; onIdentity: (i: Identity) => void }) {
   const [session, setSession] = useState<Started>()
   const [error, setError] = useState<string>()
+  const [current, setCurrent] = useState(true)
+
+  // Another verification for this address (dashboard elsewhere, CLI) replaces the root and voids these disclosures.
+  useEffect(() => {
+    if (identity) attestationCurrent(human, identity.root).then(setCurrent).catch(() => setCurrent(true))
+  }, [human, identity])
 
   const start = async () => {
     setError(undefined)
@@ -40,7 +46,7 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
 
   const pending = !!session
   return (
-    <Card title="Identity" aside={identity && <span className="text-[13px] font-[650] text-in">Verified</span>}>
+    <Card title="Identity" aside={identity && (current ? <span className="text-[13px] font-[650] text-in">Verified</span> : <span className="text-[13px] font-[650] text-alert">Outdated</span>)}>
       {identity && !pending ? (
         <div className="flex flex-col gap-1">
           {Object.entries(identity.attributes).map(([k, v]) => (
@@ -53,6 +59,7 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
               <HashChip value={identity.txHash} href={txUrl(identity.txHash)} />
             </Row>
           )}
+          {!current && <p className="mt-2 text-[14px] text-alert">This attestation is no longer the one on-chain. Verify again.</p>}
           <Button variant="secondary" className="mt-4 self-start" onClick={start}>
             Verify again
           </Button>

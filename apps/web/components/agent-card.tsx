@@ -92,7 +92,7 @@ export function AgentCard({ human, identity, agent, onAgent }: { human: Address;
       </fieldset>
 
       <ol className="mt-6 flex flex-col gap-4 border-t border-line pt-5">
-        <Step n={1} label="Create account" state={create} onClick={onCreate} disabled={create.tone === 'busy'} />
+        <Step n={1} label="Create account" state={create} onClick={onCreate} disabled={!!agent || create.tone === 'busy'} />
         <li className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
             <Button onClick={onFund} disabled={!agent || fund.tone === 'busy'}>
