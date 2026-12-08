@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 
 const BUTTON = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] px-5 text-[15px] font-[680] transition-[opacity,background-color,border-color] duration-150'
 const VARIANT = {
-  primary: 'bg-ink text-paper hover:opacity-90 disabled:opacity-40',
+  primary: 'bg-accent text-on-accent hover:opacity-90 disabled:opacity-40',
   secondary: 'border border-line bg-surface text-ink hover:border-ink/30 disabled:opacity-50',
   danger: 'border border-alert/40 bg-surface text-alert hover:bg-alert/5 disabled:opacity-50',
 }
@@ -51,7 +51,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 }
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={cn('min-h-11 rounded-[12px] border border-line bg-paper px-3 font-mono text-[14px] text-ink outline-none focus:border-brass', props.className)} />
+  return <input {...props} className={cn('min-h-11 rounded-[12px] border border-line bg-paper px-3 font-mono text-[14px] text-ink outline-none focus:border-accent', props.className)} />
 }
 
 /** Label and value on one line. */
