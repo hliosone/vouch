@@ -1,0 +1,8 @@
+{
+  "name": "@vouch/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "pay": "tsx src/pay.ts", "setup": "tsx src/setup.ts" },
+  "dependencies": { "@vouch/core": "*", "@x402/core": "2.33.0", "@x402/evm": "2.33.0", "@x402/fetch": "2.33.0", "dotenv": "18.0.10", "viem": "2.58.10" }
+}
