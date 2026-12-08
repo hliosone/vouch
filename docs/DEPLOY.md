@@ -1,0 +1,32 @@
+# Deploy on Railway
+
+One Railway project, five services, all built from this repository (root directory `/`, npm workspaces).
+Contracts are already on Arc Testnet; nothing on-chain is redeployed.
+
+| Service | Start command | Variables |
+|---|---|---|
+| facilitator | `npm run start -w @vouch/facilitator` | `FACILITATOR_PK`, `VOUCH_REGISTRY` |
+| issuer | `npm run start -w @vouch/issuer` | `ISSUER_PK`, `VOUCH_REGISTRY`, `IDENTITY_MODE` (`mock` or `live`) |
+| merchant | `npm run start -w @vouch/merchant` | `MERCHANT_ADDRESS`, `FACILITATOR_URL` |
+| shopify | `npm run start -w @vouch/shopify` | `MERCHANT_ADDRESS`, `FACILITATOR_URL`, `SHOPIFY_SHOP`, `SHOPIFY_ADMIN_TOKEN` |
+| web | build `npm run build -w @vouch/web`, start `npm run start -w @vouch/web` | `NEXT_PUBLIC_ISSUER_URL`, `NEXT_PUBLIC_FACILITATOR_URL`, `NEXT_PUBLIC_VOUCH_REGISTRY`, `NEXT_PUBLIC_AGENT_FACTORY`, `NEXT_PUBLIC_MERCHANT_ADDRESS` |
+
+Every service reads `PORT` from Railway. Install command: `npm ci` (tsx is a runtime dependency).
+
+## Order
+
+1. Create the project and the facilitator service, set its variables, generate a public domain. Check `/health`.
+2. Issuer, same way. Check `/health` shows the mode.
+3. Merchant and shopify with `FACILITATOR_URL` = the facilitator's public URL. Check `/health` on both.
+4. Web with the `NEXT_PUBLIC_*` values pointing at the public issuer and facilitator URLs. These are read at build
+   time: redeploy the web service after changing them.
+5. Run the CLI flow from a laptop against the public URLs (`MERCHANT_URL`, `SHOP_URL` for `scripts/demo.sh`,
+   `ISSUER_URL` for setup).
+
+## Notes
+
+- Private keys live only in Railway variables and the local `.env`. Never in the repo.
+- The facilitator saves its activity log to `ACTIVITY_FILE` (default `.vouch/activity.json`). Railway disks are
+  ephemeral, so the feed restarts empty after a redeploy unless a volume is mounted there.
+- The facilitator pays settlement gas in USDC: keep about 1 USDC on `FACILITATOR_ADDRESS`. The issuer pays for each
+  attestation: keep about 0.5 USDC on `ISSUER_ADDRESS`.
