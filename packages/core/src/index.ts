@@ -120,6 +120,9 @@ export type VouchRequirement = { requiredAttributes: Record<string, string> };
 /** In PaymentPayload.extensions.vouch: the agent's ERC-8004 id and the disclosures it was delegated. */
 export type VouchPayload = { agentId: string; disclosures: Disclosure[] };
 
+/** What the human hands to an agent. The agent key stays in .env. */
+export type AgentBundle = { account: Address; agentId: string; signer: Address; disclosures: Disclosure[] };
+
 /** ERC-8004 metadata key whose value is abi.encode(agentAccount). */
 export const ERC8004_ACCOUNT_KEY = "vouch.account";
 

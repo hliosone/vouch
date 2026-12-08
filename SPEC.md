@@ -86,7 +86,7 @@ The human calls `register(agentURI)` (the NFT belongs to the human), then
 
 ## x402 (v2, scheme `exact`, network `eip155:5042002`)
 
-- 402 `PaymentRequired.extensions.vouch = { requiredAttributes: { over18: "true" } }` (`VouchRequirement`).
+- Required attributes live in `accepts[].extra.vouch = { requiredAttributes: { over18: "true" } }` (`VouchRequirement`). This is authoritative: the merchant sends its own requirements to `/verify`. The same object is mirrored in `PaymentRequired.extensions.vouch` for discovery.
 - `PaymentPayload.extensions.vouch = { agentId, disclosures }` (`VouchPayload`), added by a client extension.
 - The agent's x402 signer: `address` = its AgentAccount; `signTypedData` = sign with the agent key, then
   `wrapSignature(auth, sig)`. The reference facilitator routes a non-65-byte signature to the USDC `bytes` overload.
@@ -98,6 +98,15 @@ The human calls `register(agentURI)` (the NFT belongs to the human), then
   3. Attestation of `account.owner()` exists, not revoked, not expired, else `NOT_ATTESTED`.
   4. Every required attribute has a disclosure with that value that verifies against the root and whose leaf is
      `delegated` by the account, else `MISSING_ATTRIBUTE`.
+
+## Agent bundle
+
+What the human hands to an agent (dashboard Copy, or `apps/agent` setup), saved as `.vouch/agents/<ROLE>.json`:
+`AgentBundle = { account, agentId, signer, disclosures }`. The agent key itself stays in `.env` (`AGENT_PK`).
+
+## Ports
+
+facilitator 4020, merchant 4021, issuer 4022, shopify 4023, web 3000.
 
 ## Reason codes
 
