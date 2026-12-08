@@ -97,6 +97,18 @@ export async function setDelegation(human: Address, account: Address, leaf: Hex,
   await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setDelegated', args: [leaf, on] }))
 }
 
+/** Replaces the whole policy; expiry restarts from now. Owner only, one transaction. */
+export async function updatePolicy(human: Address, account: Address, p: PolicyInput) {
+  const expiresAt = BigInt(Math.floor(Date.now() / 1000) + Number(p.expiryHours) * 3600)
+  const policy = { perTxCap: usdc(p.perTxCap), budget: usdc(p.budget), expiresAt, payees: p.payees }
+  await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setPolicy', args: [policy] }))
+}
+
+/** Sends USDC from the account back to the human. */
+export async function withdrawFunds(human: Address, account: Address, amount: string) {
+  await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'withdraw', args: [usdc(amount)] }))
+}
+
 export async function setRevoked(human: Address, account: Address, on: boolean) {
   await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setRevoked', args: [on] }))
 }
@@ -111,6 +123,7 @@ export type AccountState = {
   revoked: boolean
   agentId: string
   delegatedKeys: string[]
+  payees: readonly Address[]
 }
 
 /** Reads the account from chain. `delegatedKeys` are the attributes whose leaf the account actually holds. */
@@ -128,7 +141,7 @@ export async function readAccount(account: Address, leaves: Record<string, Hex>)
   const entries = Object.entries(leaves)
   const flags = await Promise.all(entries.map(([, leaf]) => publicClient.readContract({ address: account, abi: agentAccountAbi, functionName: 'delegated', args: [leaf] })))
   const delegatedKeys = entries.filter((_, i) => flags[i]).map(([k]) => k)
-  return { signer, balance, spent, budget: policy.budget, perTxCap: policy.perTxCap, expiresAt: policy.expiresAt, revoked, agentId: agentId.toString(), delegatedKeys }
+  return { signer, balance, spent, budget: policy.budget, perTxCap: policy.perTxCap, expiresAt: policy.expiresAt, revoked, agentId: agentId.toString(), delegatedKeys, payees: policy.payees }
 }
 
 export function agentBundle(account: Address, s: AccountState, disclosures: Disclosure[]): AgentBundle {

@@ -8,6 +8,7 @@ import { saveAgent, type Identity, type SavedAgent } from '@/lib/store'
 import { useStep } from '@/lib/use-step'
 import { cn } from '@/lib/cn'
 import { AgentPass, attrLabel, type PassStatus } from './agent-pass'
+import { ManageAgent } from './manage-agent'
 import { Button, HashChip, Row, Status } from './ui'
 
 const usdc = (v: bigint) => `${formatUnits(v, 6)} USDC`
@@ -178,6 +179,8 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
               </div>
             </div>
           )}
+
+          <ManageAgent human={human} account={agent.account} state={state} onDone={load} />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Button variant={state.revoked ? 'secondary' : 'danger'} onClick={onToggle} disabled={toggle.tone === 'busy'}>
