@@ -37,6 +37,10 @@ npm run setup -w @vouch/agent -- topup AGENT 5                                  
 
 ## Dashboard (manual, MetaMask on Arc Testnet)
 
+Use a different wallet than `HUMAN_ADDRESS`: one human has one attestation root, so verifying the CLI human again
+from the dashboard voids the CLI bundles (the dashboard then shows the attestation as Outdated).
+
+
 1. Open `http://localhost:3000/app`, connect. Vouch adds Arc Testnet (chain 5042002) if needed.
 2. Verify with EU wallet. In mock mode the issuer verifies after 3 s (labelled demo). Sign the attestation message.
 3. Agent card: paste a signer address (for example `AGENT_ADDRESS`), keep 10 / 30 / 24 h, pick the attributes,
