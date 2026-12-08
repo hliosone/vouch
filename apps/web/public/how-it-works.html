@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vouch architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical brief to validate an architecture before building it tonight
+   IDEA an engineering spec sheet in Zecca's paper, ink and brass, where the diagrams run
+   PICTURE hero: one payment token travelling agent > merchant > three gates > Arc; then the full architecture and live sequence diagrams
+   COLOUR paper ground, ink text, brass for the active path, green for accepted, red for refused, navy for on-chain
+   TYPE Montserrat 700 display + Manrope text
+   LAYOUT laptop: title band, wide hero figure, then full-width sections; phone: stacked, diagrams scroll sideways */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#0c0d0f);--surface:light-dark(#ffffff,#16181b);--ink:light-dark(#0b1020,#f2efe8);--muted:light-dark(#5d6577,#9a988f);
+--line:light-dark(#dde2ec,#2a2c30);--brass:light-dark(#1f5bff,#6f9bff);--in:light-dark(#1e6b57,#58b79c);--alert:light-dark(#b23a24,#e5745c);
+--sealed:light-dark(#23324f,#8fa6d6);--tint:light-dark(#e8edf7,#121418);--chain:light-dark(#e6ecf8,#111722);
+--shadow:light-dark(0 18px 48px -22px rgb(40 30 10 / 30%),0 18px 48px -22px rgb(0 0 0 / 70%))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Montserrat,Manrope,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,6vw,64px);font-weight:700}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:700;margin-bottom:12px}
+h3{font-size:19px;font-weight:700;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:inherit}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
+code{overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.alt{background:var(--tint)}
+.chainband{background:var(--chain)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:20px;align-items:center;padding:12px max(5vw,16px);overflow-x:auto}
+nav b{font-family:Montserrat,sans-serif;font-size:18px;letter-spacing:.02em;margin-right:8px}
+nav a,nav b{flex:none}
+nav a{text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap;padding:6px 0}
+nav a:hover{color:var(--ink)}
+.lede{font-size:clamp(18px,2vw,21px);color:var(--ink);max-width:62ch}
+.muted{color:var(--muted)}
+.hero{display:grid;gap:28px}
+.herotop{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:end}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px}
+.fact{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fact b{display:block;font-family:Montserrat,sans-serif;font-size:15px}
+.fact span{font-size:13.5px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.fig{position:relative}
+#hero{height:190px}
+#hero svg{position:absolute;inset:0;width:100%;height:100%}
+.herofig{padding:18px 18px 14px}
+.gates{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:600;background:var(--bg);transition:background .3s,color .3s,border-color .3s}
+.chip.ok{border-color:var(--in);color:var(--in)}
+.chip.ko{border-color:var(--alert);color:var(--alert)}
+.verdict{font-weight:700;margin-left:auto;font-size:14.5px}
+.verdict.ok{color:var(--in)}.verdict.ko{color:var(--alert)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+.box p:last-child{margin-bottom:0}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 8px;margin-bottom:8px}
+.t-pay{background:color-mix(in srgb,var(--brass) 18%,transparent);color:var(--brass)}
+.t-mer{background:color-mix(in srgb,var(--sealed) 16%,transparent);color:var(--sealed)}
+.t-in{background:color-mix(in srgb,var(--in) 16%,transparent);color:var(--in)}
+ul.tight{margin:0;padding-left:18px}ul.tight li{margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.seg button{font:600 14px Manrope,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#arch{display:block;width:100%;min-width:880px;height:auto}
+.archgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:4px 24px}.panel p{margin:0;grid-column:2;grid-row:1/3}
+.panel h3{margin-bottom:4px}
+.panel .kind{font-size:13px;color:var(--muted);margin-bottom:10px}
+svg text{font-family:Manrope,system-ui,sans-serif}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+.node{cursor:pointer}
+.node:hover rect,.node.sel rect{stroke:var(--brass);stroke-width:2}
+.node .t{font:700 14px Montserrat,sans-serif;fill:var(--ink)}
+.node .s{font-size:12px;fill:var(--muted)}
+.node .dot{stroke:none}
+.node.dim{opacity:.35}
+.zone{stroke:var(--line);stroke-dasharray:4 4;stroke-width:1}
+.zlab{font:700 13px Montserrat,sans-serif;fill:var(--muted)}
+.edge path{fill:none;stroke:var(--muted);stroke-width:1.4;opacity:.45;marker-end:url(#ah-off)}
+.edge.dash path{stroke-dasharray:5 5}
+.edge.on path{stroke:var(--brass);stroke-width:2.4;opacity:1;stroke-dasharray:7 7;animation:flow 1s linear infinite;marker-end:url(#ah-on)}
+.edge.off{opacity:.25}
+.pill rect{fill:var(--bg);stroke:var(--line)}
+.pill text{font-size:12px;font-weight:600;fill:var(--ink)}
+.edge.on .pill rect{stroke:var(--brass)}
+@keyframes flow{to{stroke-dashoffset:-14}}
+.flowgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.seqcard{padding:12px}
+.seqcard svg{display:block;width:100%;height:auto}
+.seqwrap svg{min-width:640px}
+.act rect{fill:var(--surface);stroke:var(--line)}
+.act text{font:700 12.5px Montserrat,sans-serif;fill:var(--ink)}
+.life{stroke:var(--line);stroke-dasharray:3 5}
+.msg line,.msg path{fill:none;stroke:var(--muted);stroke-width:1.3;opacity:.35}
+.msg line,.msg path{marker-end:url(#sa-m)}
+.msg.done line,.msg.done path{marker-end:url(#sa-i)}
+.msg.cur line,.msg.cur path{marker-end:url(#sa-b)}
+.msg.err.done line,.msg.err.done path,.msg.err.cur line,.msg.err.cur path{marker-end:url(#sa-r)}
+.msg.okk.cur line,.msg.okk.cur path{marker-end:url(#sa-g)}
+.msg text{font-size:12px;fill:var(--muted);opacity:.55;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.msg.done line,.msg.done path{opacity:.9;stroke:var(--ink)}
+.msg.done text{opacity:1;fill:var(--ink)}
+.msg.cur line,.msg.cur path{opacity:1;stroke:var(--brass);stroke-width:2.4;stroke-dasharray:7 6;animation:flow 1s linear infinite}
+.msg.cur text{opacity:1;fill:var(--ink);font-weight:700}
+.msg.err.cur line,.msg.err.cur path,.msg.err.done line,.msg.err.done path{stroke:var(--alert)}
+.msg.okk.cur line,.msg.okk.cur path{stroke:var(--in)}
+.stepnum{font:700 12px Montserrat,sans-serif}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.ctrl button{font:600 14px Manrope,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.ctrl .pri{background:var(--brass);border-color:var(--brass);color:#fff}
+.ctrl span{margin-left:auto;font-size:14px;color:var(--muted);white-space:nowrap}
+.stepbox h3{font-size:20px}
+.who{font-size:13.5px;color:var(--muted);font-weight:600;margin-bottom:6px}
+pre{background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto;margin:10px 0 0;font-size:12.5px;line-height:1.5;white-space:pre}
+.state{display:inline-block;font-weight:700;font-size:13px;border-radius:8px;padding:2px 8px;margin-top:10px}
+.state.ok{background:color-mix(in srgb,var(--in) 16%,transparent);color:var(--in)}
+.state.ko{background:color-mix(in srgb,var(--alert) 16%,transparent);color:var(--alert)}
+.state.tx{background:color-mix(in srgb,var(--sealed) 16%,transparent);color:var(--sealed)}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--surface);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Montserrat,sans-serif;font-size:13.5px;color:var(--muted);font-weight:600;background:var(--tint)}
+tr:last-child td{border-bottom:0}
+.ok{color:var(--in)}.ko{color:var(--alert)}
+.merkle{display:block;width:100%;max-width:560px;height:auto;margin:6px 0 4px}
+.sig{display:grid;gap:10px}
+.sig pre{margin:0}
+.risk li{margin-bottom:8px}
+footer{padding:28px max(5vw,16px);color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:960px){.archgrid,.flowgrid,.herotop{grid-template-columns:minmax(0,1fr)}.panel{grid-template-columns:minmax(0,1fr)}.panel p{grid-column:1;grid-row:auto}.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}#hero{height:180px}table{font-size:13.5px}th,td{padding:8px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 10px}.stack td::before{content:attr(data-l);color:var(--muted);font-weight:600;flex:none}}
+@media(prefers-reduced-motion:reduce){.edge.on path,.msg.cur line,.msg.cur path{animation:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>Vouch</b><a href="#idea">Idea</a><a href="#architecture">Architecture</a><a href="#flows">Flows</a><a href="#data">Data</a><a href="#contracts">Contracts</a><a href="#demo">Demo</a><a href="#live">Live</a></div></nav>
+
+<header class="band"><div class="wrap hero">
+<div class="herotop">
+<div>
+<h1>Vouch: permissioned x402 for AI agents on Arc</h1>
+</div>
+<p class="lede">x402 says <b>how</b> an agent pays, not <b>whether it may</b> pay. With Vouch, the human proves attributes with an EU identity wallet (EUDI), delegates them to an agent and sets its spending rules. The agent pays alone in USDC, and anything outside the mandate is refused, down to the contract.</p>
+</div>
+<div class="card herofig">
+<div class="fig" id="hero" role="img" aria-label="A payment goes from the agent to the merchant, through three facilitator checks (policy, identity, attributes), then settles on Arc, or stops at the check that fails."></div>
+<div class="gates" id="gates"></div>
+</div>
+<div class="facts">
+<div class="fact"><b>Arc Testnet</b><span>chain 5042002, USDC as gas, one-block finality</span></div>
+<div class="fact"><b>Standard x402 v2</b><span>exact scheme (EIP-3009), plus a vouch extension</span></div>
+<div class="fact"><b>On-chain policy</b><span>the agent's smart account, checked with ERC-1271</span></div>
+<div class="fact"><b>Hidden attributes</b><span>salted commitments, nothing about the human in clear</span></div>
+<div class="fact"><b>Arc Studio</b><span>wrote, tested, audited and deployed the contracts through its CLI</span></div>
+</div>
+</div></header>
+
+<section class="band alt" id="idea"><div class="wrap">
+<h2>The idea: two sides of one permission</h2>
+<p class="lede">An agent payment is accepted only if the human allowed it (payer side) and the agent carries the attributes the merchant requires (merchant side). Both are checked for this exact payment: amount, token, recipient, network, expiry, nonce.</p>
+<div class="three" style="margin-top:20px">
+<div class="box"><span class="tag t-in">The problem</span><h3>An agent key has no limits</h3>
+<ul class="tight"><li>With x402 exact, the agent key signs any amount, to anyone, up to the whole balance. One prompt injection is enough to drain the wallet.</li>
+<li>Circle Agent Wallet policies only work on mainnet and are enforced off-chain.</li>
+<li>Circle's sample repo <code>circle-agent-spend-lab</code> lists as "not covered": user-supplied mandates, on-chain identity (ERC-8004), a tamper-proof log.</li></ul></div>
+<div class="box"><span class="tag t-pay">Payer side</span><h3>The human bounds the agent</h3>
+<ul class="tight"><li>The agent has its own smart account, the <b>AgentAccount</b>. Its owner is the human, its signer is the agent key.</li>
+<li>Policy: 10 USDC max per payment, 30 budget, allowed merchants, expiry, one-click revocation.</li>
+<li>The contract checks every USDC authorization (ERC-1271). Outside the policy, USDC refuses the transfer, even if the facilitator is malicious.</li></ul></div>
+<div class="box"><span class="tag t-mer">Merchant side</span><h3>The merchant requires attributes</h3>
+<ul class="tight"><li>The 402 carries a <code>vouch</code> requirement, for example <code>{ over18: "true" }</code> for wine, or <code>{ region: "EU" }</code>.</li>
+<li>The agent presents only the attributes the human delegated to it, proven against an on-chain commitment.</li>
+<li>The merchant learns "over18 = true", never the birth date or the exact country. On Shopify, it is set per product.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="architecture"><div class="wrap">
+<h2>Architecture: who talks to whom</h2>
+<p>Pick a flow to light up its messages, and click a component to see its role. Top: what runs on our side or the human's. Bottom: what lives on Arc.</p>
+<div class="seg" id="archseg"></div>
+<div class="archgrid">
+<div class="card scroll" style="padding:8px"><svg id="arch" viewBox="0 0 1150 660" role="img" aria-label="Vouch architecture: EUDI wallet, dashboard, issuer, agent, merchant, facilitator and Shopify off-chain; VouchRegistry, AgentAccount, USDC and ERC-8004 on Arc Testnet."></svg></div>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+</div></section>
+
+<section class="band alt" id="flows"><div class="wrap">
+<h2>Flows, step by step</h2>
+<p>Each flow is a sequence diagram. Press Play, or step through with the arrow keys.</p>
+<div class="seg" id="flowseg"></div>
+<div class="flowgrid">
+<div class="card seqcard"><div class="scroll seqwrap"><svg id="seq" role="img" aria-label="Sequence diagram of the selected flow"></svg></div>
+<div class="ctrl"><button id="prev" aria-label="Previous step">Previous</button><button id="play" class="pri">Play</button><button id="next" aria-label="Next step">Next</button><span id="count"></span></div></div>
+<div class="box stepbox" id="stepbox" aria-live="polite"></div>
+</div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+<h2>Data: hidden on-chain, but always tied to the human</h2>
+<div class="two">
+<div>
+<p>After the OID4VP check, the issuer does not keep the credential. It derives <b>predicates</b> (<code>over18 = "true"</code>, <code>region = "EU"</code>), then draws a random 32-byte salt per attribute. Each attribute becomes a leaf of an OpenZeppelin StandardMerkleTree, and only the <b>root</b> goes on-chain.</p>
+<pre>leaf_i = hash(human, key_i, value_i, salt_i)
+root   = Merkle(leaf_1 .. leaf_n)
+VouchRegistry.attest(human, root, expiresAt)</pre>
+<p style="margin-top:12px">The root is tied to the human's address and written by the issuer: it proves a check took place, without saying anything about its content. The salts make the values impossible to brute-force. To present an attribute, the agent reveals its key, value, salt and Merkle proof (like an SD-JWT disclosure). The facilitator recomputes the leaf and checks it against the root.</p>
+<p>Delegation is opaque too: the AgentAccount stores only the hashes of the delegated leaves (<code>delegated[leaf] = true</code>). Nobody sees which ones, and the agent cannot present an attribute that was not delegated, even if it knows the salt.</p>
+</div>
+<div class="box">
+<svg class="merkle" viewBox="0 0 520 230" role="img" aria-label="Two salted attributes become two leaves, combined into one root written on Arc; the agent receives only the delegated leaf.">
+<defs><marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<g font-size="12.5" style="fill:var(--ink)">
+<rect x="10" y="10" width="230" height="44" rx="10" style="fill:var(--surface);stroke:var(--line)"/><text x="125" y="37" text-anchor="middle">over18 = true + salt₁</text>
+<rect x="280" y="10" width="230" height="44" rx="10" style="fill:var(--surface);stroke:var(--line)"/><text x="395" y="37" text-anchor="middle">region = EU + salt₂</text>
+<rect x="45" y="92" width="160" height="40" rx="10" style="fill:color-mix(in srgb,var(--brass) 14%,var(--surface));stroke:var(--brass)"/><text x="125" y="117" text-anchor="middle">leaf₁ 0x9f3c…</text>
+<rect x="315" y="92" width="160" height="40" rx="10" style="fill:var(--surface);stroke:var(--line)"/><text x="395" y="117" text-anchor="middle">leaf₂ 0x41ad…</text>
+<rect x="160" y="172" width="200" height="44" rx="10" style="fill:color-mix(in srgb,var(--sealed) 14%,var(--surface));stroke:var(--sealed)"/><text x="260" y="199" text-anchor="middle" font-weight="700">root on-chain</text>
+</g>
+<g style="stroke:var(--muted);fill:none" stroke-width="1.3"><path d="M125 54V90" marker-end="url(#mk)"/><path d="M395 54V90" marker-end="url(#mk)"/><path d="M125 132C125 152 230 150 240 170" marker-end="url(#mk)"/><path d="M395 132C395 152 290 150 280 170" marker-end="url(#mk)"/></g>
+</svg>
+<p class="muted" style="font-size:14px">In blue: the only leaf delegated to the shopping agent. It can prove "adult", nothing about the region.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Where</th><th>What is stored</th><th>Who sees it</th></tr></thead>
+<tbody>
+<tr><td data-l="Where">VouchRegistry</td><td data-l="Stored">root, issuer, expiry, revoked or not</td><td data-l="Visible">everyone, but opaque</td></tr>
+<tr><td data-l="Where">AgentAccount</td><td data-l="Stored">owner, signer, policy, hashes of delegated leaves</td><td data-l="Visible">everyone: the policy is public on purpose</td></tr>
+<tr><td data-l="Where">ERC-8004</td><td data-l="Stored">agentId, owner = human, agent card (name, account address)</td><td data-l="Visible">everyone, no personal data</td></tr>
+<tr><td data-l="Where">x402 payment</td><td data-l="Stored">disclosures of the required attributes only</td><td data-l="Visible">the facilitator and the merchant</td></tr>
+<tr><td data-l="Where">Nowhere</td><td data-l="Stored">PID, name, birth date, exact country</td><td data-l="Visible">nobody: the credential is dropped after derivation</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<p class="muted" style="margin-top:16px">Accepted limit: the human's address is linked to the agent (that is the "always tied" requirement), and it stays pseudonymous. Zero-knowledge proofs would be the natural next step; they are not in this build.</p>
+</div></section>
+
+<section class="band chainband" id="contracts"><div class="wrap">
+<h2>Contracts and facilitator</h2>
+<p>Three small contracts, written, tested (75 Foundry tests), audited and deployed by Arc Studio through its CLI (<code>arc-studio run</code>, then <code>arc-studio pull</code>). The deployer has no rights: the issuer is fixed in the constructor, and each account belongs to its human. ERC-8004 and USDC were already deployed on Arc.</p>
+<div class="three" style="margin-top:18px">
+<div class="box sig"><h3>VouchRegistry</h3><p class="muted">Attribute commitments per human. Live at <a href="https://explorer.testnet.arc.io/address/0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac"><code>0xa513…7dac</code></a>.</p>
+<pre>attest(human, root, expiresAt)   // issuer
+revoke(human)                    // issuer
+attestationOf(human) view
+  -> (root, expiresAt, revoked)</pre></div>
+<div class="box sig"><h3>AgentAccount + Factory</h3><p class="muted">The agent's smart account. No 4337: the agent never sends a transaction, it only signs. Factory live at <a href="https://explorer.testnet.arc.io/address/0x6a0cd6ded952d73f5026f4eb6cb2cfef6d8b944a"><code>0x6a0c…944a</code></a>.</p>
+<pre>factory.create(signer, policy,
+  delegatedLeaves[]) -> account
+isValidSignature(hash, sig)  // ERC-1271
+check(to, value, validBefore) view
+  -> reason
+fund, withdraw, setRevoked, setPolicy,
+setSigner, setDelegated(leaf, on),
+setAgentId</pre></div>
+<div class="box sig"><h3>Vouch Facilitator</h3><p class="muted">Fork of the x402 reference implementation (Apache-2.0, Arc already supported). Circle's facilitator is hosted and closed, so it cannot be forked.</p>
+<pre>GET  /supported  exact + vouch ext
+POST /verify     exact, then vouch:
+  policy, 8004 identity, attributes
+POST /settle     transferWithAuthorization
+                 (bytes variant, ERC-1271)</pre></div>
+</div>
+<div class="two" style="margin-top:18px">
+<div class="box"><h3>What isValidSignature checks</h3>
+<p>USDC calls the account during the transfer. The signature carries the EIP-3009 parameters and the agent's signature. The account rebuilds the EIP-712 digest (USDC domain, version 2, chain 5042002), then checks in order:</p>
+<ul class="tight"><li>the digest matches the hash USDC asks about;</li><li>the signer is the agent key;</li><li>the account is neither revoked nor expired;</li><li>the recipient is on the list;</li><li>the amount is under the per-payment cap;</li><li>what is already spent plus this amount stays within budget.</li></ul>
+<p style="margin-top:10px">Replay protection comes from the USDC nonce itself. The budget is tracked without writes: spent = total funded minus balance.</p>
+<p><b>Honest limit:</b> merchant attribute requirements (over18, region) are enforced by the facilitator before settlement. The spending policy is enforced on-chain by the account, so a payment sent straight to USDC still respects it, but it is not an x402 purchase the merchant serves.</p></div>
+<div class="box"><h3>Reason codes</h3>
+<div class="scroll"><table>
+<thead><tr><th>Code</th><th>When</th></tr></thead>
+<tbody>
+<tr><td><code>OK</code></td><td>everything is within the mandate</td></tr>
+<tr><td><code>OVER_PER_TX_CAP</code></td><td>amount above the per-payment cap</td></tr>
+<tr><td><code>OVER_BUDGET</code></td><td>total budget exceeded</td></tr>
+<tr><td><code>PAYEE_NOT_ALLOWED</code></td><td>merchant not on the list</td></tr>
+<tr><td><code>REVOKED</code>, <code>EXPIRED</code></td><td>agent cut off or mandate expired</td></tr>
+<tr><td><code>MISSING_ATTRIBUTE</code></td><td>required attribute missing, not delegated or expired (facilitator)</td></tr>
+<tr><td><code>IDENTITY_MISMATCH</code></td><td>ERC-8004 agentId not linked to the account owner (facilitator)</td></tr>
+</tbody></table></div></div>
+</div>
+</div></section>
+
+<section class="band" id="demo"><div class="wrap">
+<h2>Demo: six scenes, all on Arc Testnet</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Scene</th><th>What happens</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td data-l="Scene">1 Verify</td><td data-l="Action">The human proves attributes (EUDI wallet in live mode, mock in DEMO mode), the root goes on-chain</td><td data-l="Result" class="ok">Attested, tx on the explorer</td></tr>
+<tr><td data-l="Scene">2 Delegate</td><td data-l="Action">AgentAccount created (10 per payment, 30 budget), funded, ERC-8004 agent, attributes delegated</td><td data-l="Result" class="ok">Agent active</td></tr>
+<tr><td data-l="Scene">3 Pay 5</td><td data-l="Action">The agent buys an x402 API call for 5 USDC</td><td data-l="Result" class="ok">Accepted, settled in one block</td></tr>
+<tr><td data-l="Scene">4 Pay 20</td><td data-l="Action">Another API call, 20 USDC</td><td data-l="Result" class="ko">Refused OVER_PER_TX_CAP, nothing moves</td></tr>
+<tr><td data-l="Scene">5 Shopify</td><td data-l="Action">An over18 product bought by an agent without the delegation, then by the delegated agent</td><td data-l="Result"><span class="ko">MISSING_ATTRIBUTE</span>, then order paid</td></tr>
+<tr><td data-l="Scene">6 Revoke</td><td data-l="Action">Revocation, then a payment, then a direct USDC call without the facilitator</td><td data-l="Result" class="ko">REVOKED, then on-chain revert</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band alt" id="live"><div class="wrap">
+<h2>Live on Arc Testnet</h2>
+<p>Run of 2026-12-08 on Arc Testnet (chain 5042002). The issuer ran in mock identity mode, labelled DEMO; in live mode it runs OID4VP against the EU reference verifier. Refusals stop before any transaction, except the direct USDC call, which the contract itself rejects.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Step</th><th>Result</th><th>Transaction</th></tr></thead>
+<tbody>
+<tr><td data-l="Step">Attestation root written by the issuer</td><td data-l="Result" class="ok">done</td><td data-l="Tx"><a href="https://explorer.testnet.arc.io/tx/0xd2fcf0308cf8500375888d59691c0caabdd726452827ef5cc80c2504e06a0b03"><code>0xd2fc…0b03</code></a></td></tr>
+<tr><td data-l="Step">AGENT account created (10 per payment, 30 budget, 24 h, over18 + region delegated)</td><td data-l="Result" class="ok">done</td><td data-l="Tx"><a href="https://explorer.testnet.arc.io/tx/0xc3a07625515ca5309258193502d8a5201f94708c8661f3f320d86118dfda54e4"><code>0xc3a0…54e4</code></a></td></tr>
+<tr><td data-l="Step">AGENT funded with 10 USDC</td><td data-l="Result" class="ok">done</td><td data-l="Tx"><a href="https://explorer.testnet.arc.io/tx/0xb9c1a10a28195f3db906fa20c66180963df97e721b8ead19bb7c172b4c1100e0"><code>0xb9c1…00e0</code></a></td></tr>
+<tr><td data-l="Step">AGENT registered in ERC-8004 (agentId 898443)</td><td data-l="Result" class="ok">done</td><td data-l="Tx"><a href="https://explorer.testnet.arc.io/tx/0x08043b2c7d2c6fd41e04f95db3a6a2d1543dc8237766b394c8ed5f94e16eb314"><code>0x0804…b314</code></a></td></tr>
+<tr><td data-l="Step">AGENT_NODELEG account created (region only)</td><td data-l="Result" class="ok">done</td><td data-l="Tx"><a href="https://explorer.testnet.arc.io/tx/0x43618ff94979de0b619fc918197d61928bc7c8e5cd3f14608a5d437765b85da4"><code>0x4361…5da4</code></a></td></tr>
+<tr><td data-l="Step">x402 payment of 5 USDC for /api/brief (region EU required)</td><td data-l="Result" class="ok">paid</td><td data-l="Tx"><a href="https://explorer.testnet.arc.io/tx/0xb977de1a42c14d27a84c5d882e0250f4f532bbf446f550fa818d69160715a4f5"><code>0xb977…a4f5</code></a></td></tr>
+<tr><td data-l="Step">x402 payment of 20 USDC for /api/report</td><td data-l="Result" class="ko">refused OVER_PER_TX_CAP</td><td data-l="Tx">none</td></tr>
+<tr><td data-l="Step">Shopify wine (over18 required), AGENT_NODELEG</td><td data-l="Result" class="ko">refused MISSING_ATTRIBUTE</td><td data-l="Tx">none</td></tr>
+<tr><td data-l="Step">Shopify wine, AGENT: order #1011 marked paid</td><td data-l="Result" class="ok">paid</td><td data-l="Tx"><a href="https://explorer.testnet.arc.io/tx/0xe44fae66bf75c6861607b4c3f2d09b11781c3566e0a137fbc88a38011e62a637"><code>0xe44f…a637</code></a></td></tr>
+<tr><td data-l="Step">Human revokes AGENT</td><td data-l="Result" class="ok">done</td><td data-l="Tx"><a href="https://explorer.testnet.arc.io/tx/0x4720bb99360207f1d3497d652ff94f9d507a52d5150f15bf5b5e2881abbbbb12"><code>0x4720…bb12</code></a></td></tr>
+<tr><td data-l="Step">Shopify postcard after revocation</td><td data-l="Result" class="ko">refused REVOKED</td><td data-l="Tx">none</td></tr>
+<tr><td data-l="Step">Agent submits straight to USDC, no facilitator</td><td data-l="Result" class="ko">reverted on-chain "FiatTokenV2: invalid signature"</td><td data-l="Tx"><a href="https://explorer.testnet.arc.io/tx/0xaeb866c4fccee02a4bffe03f64a517c5dc83ded261eb5fdee7ff31d2efc2da5f"><code>0xaeb8…a5f</code></a></td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer><div class="wrap">Vouch, Arc Studio Challenge. Testnet only. Contracts on Arc Testnet: VouchRegistry <a href="https://explorer.testnet.arc.io/address/0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac"><code>0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac</code></a>, AgentAccountFactory <a href="https://explorer.testnet.arc.io/address/0x6a0cd6ded952d73f5026f4eb6cb2cfef6d8b944a"><code>0x6a0cd6ded952d73f5026f4eb6cb2cfef6d8b944a</code></a>.</div></footer>
+
+<script>
+{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- hero ---------- */
+const hero = document.getElementById('hero');
+const gatesEl = document.getElementById('gates');
+const GATES = [['pol','Account policy'],['id','ERC-8004 identity'],['attr','Delegated attributes']];
+const SCEN = [
+ {amt:'5 USDC', stop:null, msg:'Accepted: settled on Arc in one block'},
+ {amt:'20 USDC', stop:'pol', msg:'Refused OVER_PER_TX_CAP (cap 10)'},
+ {amt:'8 USDC', stop:'attr', msg:'Refused MISSING_ATTRIBUTE over18'},
+ {amt:'5 USDC', stop:'pol', msg:'Refused REVOKED: agent revoked'}
+];
+let si = 0, t0 = 0, raf = 0;
+const ST = [['AI agent',.07],['Merchant',.31],['Facilitator',.55],['Arc',.93]];
+const GX = {pol:.66, id:.745, attr:.83};
+function drawHero(){
+ const W = hero.clientWidth, H = hero.clientHeight, y = H*.5, sm = W < 520;
+ const x = f => 24 + f*(W-48);
+ let s = `<line x1="${x(ST[0][1])}" y1="${y}" x2="${x(ST[3][1])}" y2="${y}" style="stroke:var(--line)" stroke-width="10" stroke-linecap="round"/>`;
+ s += `<line id="hprog" x1="${x(ST[0][1])}" y1="${y}" x2="${x(ST[0][1])}" y2="${y}" style="stroke:var(--brass)" stroke-width="10" stroke-linecap="round"/>`;
+ s += `<path d="M${x(.31)-6} ${y-30} q${(x(.07)-x(.31))/2} -34 ${x(.07)-x(.31)+12} 0" fill="none" style="stroke:var(--muted)" stroke-width="1.4" stroke-dasharray="4 4"/>`;
+ s += `<text x="${(x(.07)+x(.31))/2}" y="${y-58}" text-anchor="middle" font-size="${sm?11:12.5}" style="fill:var(--muted)">402, then signed retry</text>`;
+ ST.forEach(([n,f],i)=>{
+  const cx = x(f);
+  s += `<circle cx="${cx}" cy="${y}" r="${sm?13:17}" style="fill:var(${i==3?'--sealed':'--surface'});stroke:var(${i==3?'--sealed':'--ink'})" stroke-width="2.2"/>`;
+  s += `<text x="${cx}" y="${y+ (sm?36:44)}" text-anchor="middle" font-size="${sm?12:14}" font-weight="700" font-family="Montserrat" style="fill:var(--ink)">${n}</text>`;
+ });
+ Object.entries(GX).forEach(([k,f])=>{
+  s += `<g id="g-${k}"><rect x="${x(f)-(sm?9:12)}" y="${y-(sm?9:12)}" width="${sm?18:24}" height="${sm?18:24}" rx="6" transform="rotate(45 ${x(f)} ${y})" style="fill:var(--surface);stroke:var(--muted)" stroke-width="2"/></g>`;
+ });
+ s += `<text x="${(x(.66)+x(.83))/2}" y="${y-34}" text-anchor="middle" font-size="${sm?11:12.5}" style="fill:var(--muted)">3 checks</text>`;
+ s += `<g id="tok"><circle r="${sm?16:20}" style="fill:var(--brass)"/><text id="tokt" text-anchor="middle" dy="4" font-size="${sm?9:11}" font-weight="800" fill="#fff"></text></g>`;
+ s += `<text id="hmsg" x="${W/2}" y="${H-14}" text-anchor="middle" font-size="${sm?13:15}" font-weight="700" style="fill:var(--ink)"></text>`;
+ hero.innerHTML = `<svg width="${W}" height="${H}">${s}</svg>`;
+ hero._x = x; hero._y = y;
+}
+let chipKey='';
+function chips(state){
+ const key=JSON.stringify(state); if(key==chipKey)return; chipKey=key;
+ gatesEl.innerHTML = GATES.map(([k,n])=>`<span class="chip ${state[k]||''}">${state[k]=='ok'?'✓':state[k]=='ko'?'✕':'○'} ${n}</span>`).join('') + `<span class="verdict ${state.v||''}">${state.msg||''}</span>`;
+}
+function frame(ts){
+ if(!t0) t0 = ts;
+ const sc = SCEN[si], x = hero._x, y = hero._y;
+ const end = sc.stop ? GX[sc.stop]-.03 : ST[3][1];
+ const dur = 3400, hold = 2000, el = ts - t0;
+ const p = Math.min(1, el/dur), e = 1-(1-p)**3;
+ const f = ST[0][1] + (end-ST[0][1])*e;
+ const tok = document.getElementById('tok');
+ if(!tok){raf=requestAnimationFrame(frame);return}
+ tok.setAttribute('transform',`translate(${x(f)},${y})`);
+ document.getElementById('tokt').textContent = sc.amt;
+ document.getElementById('hprog').setAttribute('x2', x(f));
+ document.getElementById('hprog').style.stroke = sc.stop && p>=1 ? 'var(--alert)' : 'var(--brass)';
+ const st = {};
+ for(const [k] of GATES){
+  const g = document.querySelector(`#g-${k} rect`);
+  let v = '';
+  if(f >= GX[k]-.005) v = 'ok';
+  if(sc.stop===k && p>=1) v = 'ko';
+  if(sc.stop && GATES.findIndex(a=>a[0]==k) > GATES.findIndex(a=>a[0]==sc.stop)) v = '';
+  st[k] = v;
+  if(g){const c=v=='ok'?'var(--in)':v=='ko'?'var(--alert)':''; g.style.stroke=c||'var(--muted)'; g.style.fill=c||'var(--surface)'}
+ }
+ if(p>=1){st.msg = sc.msg; st.v = sc.stop?'ko':'ok'; document.getElementById('hmsg').textContent = sc.msg; document.getElementById('hmsg').style.fill = sc.stop?'var(--alert)':'var(--in)'}
+ else document.getElementById('hmsg').textContent = '';
+ chips(st);
+ if(el > dur+hold){si=(si+1)%SCEN.length; t0=ts}
+ raf = requestAnimationFrame(frame);
+}
+const heroRO = new ResizeObserver(()=>{drawHero(); if(reduce){const x=hero._x,y=hero._y;document.getElementById('tok').setAttribute('transform',`translate(${x(.93)},${y})`);document.getElementById('tokt').textContent='5 USDC';document.getElementById('hprog').setAttribute('x2',x(.93));document.getElementById('hmsg').textContent=SCEN[0].msg;chips({id:'ok',attr:'ok',pol:'ok',v:'ok',msg:SCEN[0].msg})}});
+heroRO.observe(hero);
+if(!reduce) raf = requestAnimationFrame(frame);
+
+/* ---------- architecture ---------- */
+const C = [40,330,620,910], R = [60,270,520], NW = 200, NH = 76;
+const NODES = [
+ {id:'wallet',c:0,r:0,t:'EUDI Wallet',s:'the human\'s SD-JWT PID',k:'h',kind:'On the human\'s phone',d:'The human\'s European digital identity wallet (EUDI). It presents the PID with selective disclosure: only age and nationality, nothing else. It talks only to the verifier, over OpenID4VP.'},
+ {id:'issuer',c:1,r:0,t:'Vouch Issuer',s:'OID4VP, predicates, root',k:'v',kind:'Vouch service (backend)',d:'In live mode it builds the OID4VP request and has the EU reference verifier check the presentation. It derives over18 and region=EU, draws the salts, computes the Merkle root and writes it to VouchRegistry with its issuer key, then drops the credential. A mock mode, labelled DEMO, skips the wallet for demos.'},
+ {id:'fac',c:2,r:0,t:'Vouch Facilitator',s:'x402 fork + extension',k:'v',kind:'Vouch service, x402 v2 compatible',d:'Fork of the x402 reference implementation. It keeps the standard exact scheme (EIP-3009 on eip155:5042002) and adds the vouch checks: account policy, ERC-8004 identity, attestation, attributes proven against the root. Then it settles the payment and pays gas in USDC.'},
+ {id:'circle',c:3,r:0,t:'Circle Facilitator',s:'optional, unchanged',k:'x',dash:1,kind:'Hosted Circle service',d:'Circle\'s official facilitator (exact and upto on Arc). Not used in the live run. Settlement could go through it unchanged: since the policy lives in the contract, even it cannot settle a payment outside the mandate.'},
+ {id:'dash',c:0,r:1,t:'Vouch Dashboard',s:'human + MetaMask',k:'h',kind:'Web app',d:'The human verifies, creates and funds the AgentAccount, sets the policy, delegates attributes, registers the agent in ERC-8004, revokes, and follows activity (paid or refused, with the reason and the explorer link).'},
+ {id:'agent',c:1,r:1,t:'AI Agent',s:'signing key only',k:'a',kind:'Agent process',d:'It holds a key that only signs, and no gas. It receives from the human the disclosures of the delegated attributes only. On a 402, it signs an EIP-3009 authorization on behalf of its AgentAccount and attaches its proofs.'},
+ {id:'merchant',c:2,r:1,t:'Merchant',s:'x402 API, Shopify pay',k:'m',kind:'Resource server',d:'Answers 402 with its terms (price, payTo, required attributes in the vouch requirement), then calls the facilitator\'s /verify and /settle. For Shopify, the required attributes come from a per-product metafield.'},
+ {id:'shop',c:3,r:1,t:'Shopify Admin',s:'order marked paid',k:'m',kind:'Demo store',d:'The Shopify service creates a draft order, then marks it paid and writes the Arc tx hash on it, with its explorer link.'},
+ {id:'registry',c:1,r:2,t:'VouchRegistry',s:'attribute roots',k:'c',kind:'Contract on Arc, 0xa513…7dac',d:'One Merkle root per human, with its expiry and the issuer that wrote it. Opaque: without the salts, nobody can read the attributes. Written, tested, audited and deployed by Arc Studio through its CLI.'},
+ {id:'account',c:0,r:2,t:'AgentAccount',s:'policy + ERC-1271',k:'c',kind:'Contract on Arc, one per agent (factory 0x6a0c…944a)',d:'The agent\'s smart account, which holds its USDC. Its owner is the human, its signer the agent key. With ERC-1271 it checks every USDC authorization against the policy: cap, budget, merchants, expiry, revocation. It also stores the delegated leaf hashes and the agentId. Written, tested, audited and deployed by Arc Studio through its CLI.'},
+ {id:'usdc',c:2,r:2,t:'USDC 0x3600…',s:'EIP-3009, native gas',k:'c',kind:'Arc system contract',d:'Arc\'s USDC (USDC domain, version 2). transferWithAuthorization, bytes variant: when the payer is a contract, USDC asks it isValidSignature. The authorization nonce prevents any replay.'},
+ {id:'erc8004',c:3,r:2,t:'ERC-8004 Identity',s:'agentId, owner = human',k:'c',kind:'Registry already deployed on Arc',d:'The agent identity registry (one NFT per agent), without the reputation part. The human registers the agent, and its vouch.account metadata points to the AgentAccount. The facilitator checks that the agentId owner is the account owner.'}
+];
+const KC = {h:'--brass',v:'--ink',a:'--in',m:'--sealed',c:'--sealed',x:'--muted'};
+const EDGES = [
+ {d:'M140 270V136',l:[140,203],t:'scan QR',f:['v']},
+ {d:'M240 98H330',l:[285,98],t:'OID4VP',f:['v']},
+ {d:'M430 136V185H575V540H530',l:[575,250],t:'attest(root)',f:['v']},
+ {d:'M240 308H330',l:[285,308],t:'delegates',f:['a']},
+ {d:'M140 346V520',l:[140,430],t:'create, policy, revoke',f:['a','r']},
+ {d:'M230 346V445H960V520',l:[800,445],t:'register(agentURI)',f:['a']},
+ {d:'M530 300H620',l:[575,300],t:'x402',f:['p','r']},
+ {d:'M720 270V136',l:[720,200],t:'/verify, /settle',f:['p','r']},
+ {d:'M820 98H910',l:[865,98],t:'option',f:['p'],dash:1},
+ {d:'M820 308H910',l:[865,308],t:'paid',f:['p']},
+ {d:'M800 136V160H1130V480H190V520',l:[660,480],t:'reads identity, attributes, policy',f:['p','r']},
+ {d:'M430 480V520',l:null,f:['p']},
+ {d:'M1060 480V520',l:null,f:['p']},
+ {d:'M720 480V520',l:[720,505],t:'settles',f:['p']},
+ {d:'M720 596V624H140V596',l:[430,624],t:'isValidSignature (ERC-1271)',f:['p','r']}
+];
+const FLOWS = [['all','All'],['v','Verify'],['a','Delegate'],['p','Pay'],['r','Refuse']];
+const arch = document.getElementById('arch');
+let afl = 'p', sel = 'fac';
+function tw(t){return t.length*6.6+16}
+function drawArch(){
+ let s = `<defs><marker id="ah-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--brass)"/></marker><marker id="ah-off" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>`;
+ s += `<rect class="zone" x="12" y="20" width="1126" height="408" rx="18" fill="none"/><text class="zlab" x="30" y="44">Off-chain</text>`;
+ s += `<rect class="zone" x="12" y="458" width="1126" height="190" rx="18" style="fill:var(--chain)"/><text class="zlab" x="30" y="503">Arc Testnet</text>`;
+ const used = new Set();
+ EDGES.forEach((e,i)=>{
+  const on = afl=='all' || e.f.includes(afl);
+  if(on && afl!='all'){}
+  s += `<g class="edge ${afl=='all'?'':on?'on':'off'} ${e.dash?'dash':''}"><path d="${e.d}"/>`;
+  if(e.l){const w=tw(e.t); s += `<g class="pill"><rect x="${e.l[0]-w/2}" y="${e.l[1]-11}" width="${w}" height="22" rx="11"/><text x="${e.l[0]}" y="${e.l[1]+4}" text-anchor="middle">${e.t}</text></g>`}
+  s += `</g>`;
+ });
+ const inv = {v:['wallet','issuer','dash','registry'],a:['dash','agent','account','erc8004'],p:['agent','merchant','fac','circle','shop','registry','account','usdc','erc8004'],r:['dash','agent','merchant','fac','account','usdc']};
+ NODES.forEach(n=>{
+  const x=C[n.c], y=R[n.r], dim = afl!='all' && !inv[afl].includes(n.id);
+  s += `<g class="node ${n.id==sel?'sel':''} ${dim?'dim':''}" data-id="${n.id}" tabindex="0" role="button" aria-label="${n.t}"><rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="14" ${n.dash?'stroke-dasharray="5 4"':''}/><circle class="dot" cx="${x+18}" cy="${y+27}" r="5" style="fill:var(${KC[n.k]})"/><text class="t" x="${x+32}" y="${y+32}">${n.t}</text><text class="s" x="${x+18}" y="${y+56}">${n.s}</text></g>`;
+ });
+ arch.innerHTML = s;
+ arch.querySelectorAll('.node').forEach(g=>{
+  const go=()=>{sel=g.dataset.id;drawArch();panel()};
+  g.addEventListener('click',go);
+  g.addEventListener('keydown',ev=>{if(ev.key=='Enter'||ev.key==' '){ev.preventDefault();go()}});
+ });
+}
+function panel(){
+ const n = NODES.find(n=>n.id==sel);
+ document.getElementById('panel').innerHTML = `<h3>${n.t}</h3><div class="kind">${n.kind}</div><p>${n.d}</p>`;
+}
+const aseg = document.getElementById('archseg');
+aseg.innerHTML = FLOWS.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k==afl}">${n}</button>`).join('');
+aseg.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;afl=b.dataset.k;aseg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));drawArch()});
+drawArch(); panel();
+
+/* ---------- sequences ---------- */
+const SEQ = {
+ v:{name:'Verify the human',actors:['Human','EUDI Wallet','Vouch Issuer','EU Verifier','VouchRegistry'],steps:[
+  [0,2,'start check','Human, dashboard','The human starts the check','The dashboard asks the issuer for a session. In live mode the issuer builds an OpenID4VP request for two PID fields only: age (age_over_18) and nationality. In mock mode, labelled DEMO, the wallet steps are skipped.','{ "presentation_definition": {\n  "fields": ["age_over_18", "nationality"] },\n  "nonce": "a91f…" }',''],
+  [2,0,'QR (request_uri)','Issuer','The QR appears','The dashboard shows a QR that points to the signed request. Nothing is shared yet.','openid4vp://?request_uri=https://…/req/7c2e',''],
+  [1,3,'vp_token (SD-JWT)','EUDI Wallet','Selective disclosure','The wallet shows the human what will be shared, then sends the verifier an SD-JWT presentation with only those two fields, bound to the nonce.','vp_token: eyJhbGciOiJFUzI1NiIs…~WyJz…~',''],
+  [2,3,'verified result','Issuer','The presentation is checked','The issuer gets the result from the EU reference verifier: PID signature, issuer chain (EUDI test CA), nonce, expiry.','{ "verified": true,\n  "age_over_18": true, "nationality": "DE" }',''],
+  [2,2,'predicates + salts + root','Issuer','Only predicates are kept','"DE" becomes region = EU, then the issuer drops the credential. It draws a 32-byte salt per attribute and computes the leaves and the Merkle root.','leaf = hash(human, "over18", "true", salt1)\nroot = Merkle([leaf1, leaf2])',''],
+  [2,4,'attest(human, root, exp)','Issuer','The root goes to Arc','One transaction, signed by the issuer key. On-chain, only an opaque root, the expiry and the issuer are visible.','VouchRegistry.attest(0xHuman, 0x5be1…, 1767225600)','tx'],
+  [2,0,'disclosures','Issuer','The human gets the proofs','The dashboard keeps, for each attribute, its key, value, salt and Merkle proof. These are what the human later delegates to agents.','[{ "key":"over18", "value":"true",\n   "salt":"0x7d…", "proof":["0x41ad…"] }]','ok']
+ ]},
+ a:{name:'Create and delegate',actors:['Human','AgentAccount','USDC','ERC-8004','AI Agent'],steps:[
+  [4,0,'signer address','AI Agent','The agent shows its key','The agent process generates its signing key and shares its address. It never holds gas or a balance of its own.','signer: 0xA9e…41',''],
+  [0,1,'create(signer, policy)','Human, MetaMask','The smart account is created','In one transaction through the factory, the human creates this agent\'s AgentAccount. The policy and the delegated leaf hashes are set at creation.','policy: { perTxCap: 10e6, budget: 30e6,\n  payees: [0xMerchant, 0xShop],\n  expiresAt: +24 h }\ndelegated: [leaf_over18]','tx'],
+  [0,2,'approve + fund','Human','The budget is deposited','The human deposits USDC in the account (10 USDC in the live run). The human can withdraw it at any time: neither the agent nor Vouch can move it outside the policy.','USDC.approve(account, 10e6)\naccount.fund(10e6)','tx'],
+  [0,3,'register(agentURI)','Human','The agent gets an ERC-8004 identity','The human registers the agent in Arc\'s ERC-8004 registry. The NFT belongs to the human, and its vouch.account metadata points to the AgentAccount. Reputation is not used.','register(agentURI) -> agentId 898443\nsetMetadata(898443, "vouch.account", account)','tx'],
+  [0,1,'setAgentId(898443)','Human','The loop is closed','The account stores its agentId: identity, account and human are now linked on-chain both ways.','account.setAgentId(898443)','tx'],
+  [0,4,'delegated disclosures','Human, dashboard','The agent gets its proofs','The dashboard hands the agent only the over18 disclosure. It knows nothing about the region, and could not present it anyway: it is not delegated.','[{ "key":"over18", "value":"true", "salt":"0x7d…", "proof":[…] }]','ok']
+ ]},
+ p:{name:'Pay with x402',actors:['AI Agent','Merchant','Facilitator','AgentAccount','USDC'],steps:[
+  [0,1,'GET /api/brief','AI Agent','The agent requests the resource','A plain HTTP request, no payment.','GET /api/brief',''],
+  [1,0,'402 PAYMENT-REQUIRED','Merchant','The merchant states its terms','Standard x402 v2 response (exact scheme on Arc). The vouch requirement sits in accepts[].extra, and is mirrored in extensions for discovery.','{ "x402Version": 2, "accepts": [{\n  "scheme": "exact", "network": "eip155:5042002",\n  "asset": "0x3600…", "amount": "5000000",\n  "payTo": "0xMerchant", "maxTimeoutSeconds": 60,\n  "extra": { "vouch": {\n    "requiredAttributes": { "over18": "true" } } } }] }',''],
+  [0,0,'sign EIP-3009','AI Agent','The agent signs, no gas','It signs TransferWithAuthorization with from = its AgentAccount, then wraps the signature for ERC-1271: parameters plus the agent signature.','from: 0xAccount, to: 0xMerchant, value: 5e6\nvalidBefore: +60 s, nonce: 0x8c…\nsig = abi.encode(params, sigAgent)',''],
+  [0,1,'retry PAYMENT-SIGNATURE','AI Agent','It resends the request with proof','The standard x402 payload, plus its vouch proofs: agentId and the over18 disclosure.','{ "payload": { "authorization": {…}, "signature": "0x…" },\n  "extensions": { "vouch": { "agentId": 898443,\n    "disclosures": [{ "key":"over18", … }] } } }',''],
+  [1,2,'POST /verify','Merchant','The merchant asks for a check','The merchant checks nothing itself: it forwards the payment and its own requirements to the facilitator.','POST /verify { paymentPayload, paymentRequirements }',''],
+  [2,3,'check() + 8004 + root','Facilitator','Read-only checks','1) Standard exact: amount, payTo, expiry, simulated signature. 2) Policy: check() returns OK. 3) Identity: the ERC-8004 agentId belongs to the account owner and points to this account. 4) Attributes: the owner\'s attestation is valid, and each recomputed leaf is in the root and delegated to the account.','account.check(0xMerchant, 5e6, validBefore) -> OK\nregistry.attestationOf(owner) -> valid root','ok'],
+  [1,2,'POST /settle','Merchant','Green light, settle','The facilitator answered isValid. The merchant asks for settlement.','{ "isValid": true, "payer": "0xAccount" }',''],
+  [2,4,'transferWithAuthorization(bytes)','Facilitator','The transaction goes to Arc','The facilitator submits the USDC bytes variant and pays gas in USDC. One confirmation is final (about 0.5 s).','USDC.transferWithAuthorization(from, to, 5e6,\n  validAfter, validBefore, nonce, sig)','tx'],
+  [4,3,'isValidSignature ?','USDC','The contract has the last word','USDC asks the account whether the signature is valid. The account checks the policy again on-chain and answers 0x1626ba7e. The nonce is consumed: no replay is possible.','AgentAccount.isValidSignature(digest, sig) -> 0x1626ba7e','ok'],
+  [1,0,'200 + PAYMENT-RESPONSE','Merchant','Resource served','The merchant returns the resource with the tx hash. On Shopify, the order is marked paid with the explorer link.','{ "success": true, "transaction": "0xb977…",\n  "network": "eip155:5042002" }','ok']
+ ]},
+ r:{name:'Refuse and revoke',actors:['Human','AI Agent','Merchant','Facilitator','AgentAccount','USDC'],steps:[
+  [1,2,'retry, 20 USDC','AI Agent','The agent tries 20 USDC','Same flow, but the agent (for example under prompt injection) signs 20 USDC.','value: 20000000',''],
+  [2,3,'POST /verify','Merchant','Check requested','The merchant forwards it as usual.','POST /verify',''],
+  [3,4,'check() -> OVER_PER_TX_CAP','Facilitator','Refused before any transaction','The policy caps each payment at 10 USDC. The facilitator answers invalid with the exact reason. No transaction, no gas.','{ "isValid": false,\n  "invalidReason": "vouch:OVER_PER_TX_CAP" }','ko'],
+  [2,1,'402 + reason','Merchant','The agent sees why','The merchant returns a 402 with the reason. The agent can ask for less, or escalate to its human.','402 { "error": "OVER_PER_TX_CAP" }','ko'],
+  [0,4,'setRevoked(true)','Human','The human cuts the agent off','One click in the dashboard, one transaction. Effective from the next block, under a second on Arc.','account.setRevoked(true)','tx'],
+  [1,2,'retry, 5 USDC','AI Agent','The agent retries 5 USDC','A normal amount, but the agent is revoked.','value: 5000000',''],
+  [3,4,'check() -> REVOKED','Facilitator','Refused','The facilitator reads the account state and refuses.','{ "isValid": false, "invalidReason": "vouch:REVOKED" }','ko'],
+  [1,5,'direct transferWithAuthorization','AI Agent or attacker','What if the facilitator is bypassed?','The agent submits the authorization to USDC itself, or uses another facilitator, Circle\'s for example.','USDC.transferWithAuthorization(… sig)','tx'],
+  [5,4,'isValidSignature -> 0xffffffff','USDC','The contract refuses, on-chain','The account answers "invalid signature" and USDC reverts. The live run shows it on the explorer (tx 0xaeb8…a5f): the policy depends on no server.','revert "FiatTokenV2: invalid signature"','ko']
+ ]}
+};
+const seq = document.getElementById('seq'), box = document.getElementById('stepbox');
+const fseg = document.getElementById('flowseg');
+let fk = 'p', step = 0, timer = 0;
+fseg.innerHTML = Object.entries(SEQ).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k==fk}">${v.name}</button>`).join('');
+fseg.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;fk=b.dataset.k;step=0;fseg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));drawSeq()});
+function drawSeq(){
+ const F = SEQ[fk], n = F.actors.length, gap = n>5?132:150, W = 40+gap*n, top = 64, rh = 46, H = top+F.steps.length*rh+24;
+ const ax = i => 20+gap*i+gap/2;
+ seq.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ let s = `<defs>${[['m','--muted'],['i','--ink'],['b','--brass'],['r','--alert'],['g','--in']].map(([k,c])=>`<marker id="sa-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(${c})"/></marker>`).join('')}</defs>`;
+ F.actors.forEach((a,i)=>{const w=gap-14; s+=`<g class="act"><rect x="${ax(i)-w/2}" y="10" width="${w}" height="34" rx="10"/><text x="${ax(i)}" y="32" text-anchor="middle">${a}</text></g><line class="life" x1="${ax(i)}" y1="44" x2="${ax(i)}" y2="${H-8}"/>`});
+ F.steps.forEach((st,i)=>{
+  const [a,b,lab,,,,,kind] = st, y = top+i*rh+26, cls = i<step?'done':i==step?'cur':'';
+  const k = kind=='ko'?'err':kind=='ok'?'okk':'';
+  if(a==b){
+   s += `<g class="msg ${cls} ${k}"><path d="M${ax(a)} ${y-12}h34v20h-30"/><text x="${ax(a)+40}" y="${y+2}">${lab}</text>`;
+  } else {
+   const x1=ax(a), x2=ax(b), dir = x2>x1?1:-1;
+   s += `<g class="msg ${cls} ${k}"><line x1="${x1}" y1="${y}" x2="${x2-dir*4}" y2="${y}"/><text x="${(x1+x2)/2}" y="${y-8}" text-anchor="middle">${lab}</text>`;
+  }
+  s += `<text class="stepnum" x="8" y="${y+4}" style="fill:var(${i==step?'--brass':'--muted'})">${i+1}</text></g>`;
+  if(kind=='ko' && i<=step){const x=ax(b); s += `<g style="stroke:var(--alert)" stroke-width="2.6"><line x1="${x-7}" y1="${y-7}" x2="${x+7}" y2="${y+7}"/><line x1="${x+7}" y1="${y-7}" x2="${x-7}" y2="${y+7}"/></g>`}
+ });
+ seq.innerHTML = s;
+ const st = F.steps[step];
+ const lab = {ok:['ok','Check passed'],ko:['ko','Refused'],tx:['tx','Transaction on Arc']}[st[7]];
+ box.innerHTML = `<div class="who">Step ${step+1} of ${F.steps.length}, by ${st[3]}</div><h3></h3><p></p><pre></pre>${lab?`<span class="state ${lab[0]}">${lab[1]}</span>`:''}`;
+ box.querySelector('h3').textContent = st[4];
+ box.querySelector('p').textContent = st[5];
+ box.querySelector('pre').textContent = st[6];
+ document.getElementById('count').textContent = `${step+1} / ${F.steps.length}`;
+}
+function go(d){const L=SEQ[fk].steps.length; step=(step+d+L)%L; drawSeq()}
+document.getElementById('prev').addEventListener('click',()=>{stop();go(-1)});
+document.getElementById('next').addEventListener('click',()=>{stop();go(1)});
+const playB = document.getElementById('play');
+function stop(){clearInterval(timer);timer=0;playB.textContent='Play'}
+playB.addEventListener('click',()=>{if(timer){stop();return}playB.textContent='Pause';timer=setInterval(()=>go(1),3200)});
+document.addEventListener('keydown',ev=>{if(ev.target.closest('input,textarea'))return; const r=document.getElementById('flows').getBoundingClientRect(); if(r.top>innerHeight||r.bottom<0)return; if(ev.key=='ArrowRight'){stop();go(1)} if(ev.key=='ArrowLeft'){stop();go(-1)}});
+drawSeq();
+}
+</script>
+</body>
+</html>
