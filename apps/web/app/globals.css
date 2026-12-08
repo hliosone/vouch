@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+
+/* Design tokens taken from Zecca. Light by default, dark follows the system. */
+:root {
+  --paper: #f5f2eb;
+  --surface: #ffffff;
+  --ink: #0c0c0d;
+  --muted: #6b6a66;
+  --line: #ddd8cc;
+  --brass: #a8842f;
+  --in: #1e6b57;
+  --alert: #b23a24;
+  --sealed: #23324f;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0c0d0f;
+    --surface: #16181b;
+    --ink: #f2efe8;
+    --muted: #9a988f;
+    --line: #2a2c30;
+    --brass: #d2ae5a;
+    --in: #58b79c;
+    --alert: #e5745c;
+    --sealed: #8fa6d6;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brass: var(--brass);
+  --color-in: var(--in);
+  --color-alert: var(--alert);
+  --color-sealed: var(--sealed);
+
+  --font-sans: 'Manrope Variable', Manrope, system-ui, sans-serif;
+  --font-display: 'Montserrat', 'Manrope Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100svh;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brass) 30%, transparent);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section labels and the wordmark: uppercase, tracked, small sizes only. */
+@utility label-caps {
+  font-family: var(--font-display);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+  line-height: 1.2;
+}
