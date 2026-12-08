@@ -2,7 +2,7 @@
 import type { Address, Hex } from 'viem'
 import type { Disclosure } from '@vouch/core'
 
-export type Identity = { attributes: Record<string, string>; disclosures: Disclosure[]; leaves: Record<string, Hex>; txHash?: Hex; root?: Hex }
+export type Identity = { attributes: Record<string, string>; disclosures: Disclosure[]; leaves: Record<string, Hex>; txHash?: Hex; root?: Hex; demo?: boolean }
 /** `delegatedKeys`: the attributes the human chose to delegate, kept so a new attestation can be delegated again.
  *  `funded`: the USDC amount the one-transaction setup put in, for the setup checklist. */
 export type SavedAgent = { account: Address; signer: Address; agentId?: string; delegatedKeys?: string[]; funded?: string }

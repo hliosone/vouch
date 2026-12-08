@@ -1,8 +1,9 @@
 'use client'
 import { useState } from 'react'
-import { formatUnits, isAddress, type Address } from 'viem'
+import { formatUnits, type Address } from 'viem'
 import { fundAccount, updatePolicy, withdrawFunds, type AccountState } from '@/lib/account'
 import { useStep } from '@/lib/use-step'
+import { PayeesInput } from './payees-input'
 import { Button, Field, Input, Status } from './ui'
 
 const usdc = (v: bigint) => formatUnits(v, 6)
@@ -10,7 +11,8 @@ const usdc = (v: bigint) => formatUnits(v, 6)
 /** Owner controls of a live agent: change its rules, add funds, take funds back. */
 export function ManageAgent({ human, account, state, onDone }: { human: Address; account: Address; state: AccountState; onDone: () => void }) {
   const left = Math.max(0, Math.round((Number(state.expiresAt) - Date.now() / 1000) / 3600))
-  const [form, setForm] = useState({ perTxCap: usdc(state.perTxCap), budget: usdc(state.budget), expiryHours: String(left || 24), payees: state.payees.join(', ') })
+  const [form, setForm] = useState({ perTxCap: usdc(state.perTxCap), budget: usdc(state.budget), expiryHours: String(left || 24), })
+  const [payees, setPayees] = useState<Address[]>([...state.payees])
   const [amount, setAmount] = useState('1')
   const [rules, runRules] = useStep()
   const [funds, runFunds] = useStep()
@@ -18,15 +20,13 @@ export function ManageAgent({ human, account, state, onDone }: { human: Address;
 
   const onSave = () =>
     runRules('Saving rules...', async () => {
-      const payees = form.payees.split(/[\s,]+/).filter(Boolean)
-      if (!payees.every((p) => isAddress(p))) throw new Error('Each payee must be an address')
-      await updatePolicy(human, account, { ...form, payees: payees as Address[] })
+      await updatePolicy(human, account, { ...form, payees })
       onDone()
       return 'Rules updated'
     })
   const onFund = () =>
     runFunds(`Adding ${amount} USDC...`, async () => {
-      await fundAccount(human, account, amount)
+      await fundAccount(human, account, amount, state.budget)
       onDone()
       return `Added ${amount} USDC`
     })
@@ -46,7 +46,7 @@ export function ManageAgent({ human, account, state, onDone }: { human: Address;
         <Field label="Per payment (USDC)"><Input inputMode="decimal" value={form.perTxCap} onChange={set('perTxCap')} /></Field>
         <Field label="Budget (USDC)"><Input inputMode="decimal" value={form.budget} onChange={set('budget')} /></Field>
         <Field label="Valid for (hours)"><Input inputMode="numeric" value={form.expiryHours} onChange={set('expiryHours')} /></Field>
-        <Field label="Allowed merchants" className="sm:col-span-3"><Input value={form.payees} onChange={set('payees')} spellCheck={false} /></Field>
+        <Field label="Allowed merchants" className="sm:col-span-3"><PayeesInput value={payees} onChange={setPayees} /></Field>
       </div>
       <Button className="mt-3" onClick={onSave} disabled={rules.tone === 'busy'}>Save rules</Button>
       <Status {...rules} />
@@ -56,7 +56,7 @@ export function ManageAgent({ human, account, state, onDone }: { human: Address;
         <Button variant="secondary" onClick={onWithdraw} disabled={funds.tone === 'busy'}>Withdraw</Button>
       </div>
       <Status {...funds} />
-      <p className="mt-2 text-[13px] text-muted">The budget counts what the agent spent from the funds you added. Withdrawing lowers both.</p>
+      <p className="mt-2 text-[13px] text-muted">The first top-up asks for an allowance up to the budget, the next ones are a single transaction. Spent counts what the agent paid out of the funds you added.</p>
     </details>
   )
 }

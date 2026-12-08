@@ -5,7 +5,7 @@ import { publicClient, wallet } from './chain'
 import { config } from './config'
 import type { Identity } from './store'
 
-export type Started = { id: string; link: string }
+export type Started = { id: string; link: string; mode: 'live' | 'mock' }
 
 export type SessionView =
   | { state: 'pending' }
@@ -18,13 +18,14 @@ async function json<T>(res: Response): Promise<T> {
 }
 
 /** The issuer only attests an address whose owner signs the attestation message. */
-export async function startSession(human: Address): Promise<Started> {
+/** `demo` asks for the labelled demo identity, for people without an EUDI wallet. */
+export async function startSession(human: Address, demo = false): Promise<Started> {
   const issuedAt = Math.floor(Date.now() / 1000)
   const signature = await wallet().signMessage({ account: human, message: attestationMessage(human, issuedAt) })
   const res = await fetch(`${config.issuerUrl}/sessions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ human, issuedAt, signature }),
+    body: JSON.stringify({ human, issuedAt, signature, ...(demo ? { mode: 'demo' } : {}) }),
   })
   return json<Started>(res)
 }
@@ -34,10 +35,10 @@ export async function getSession(id: string): Promise<SessionView> {
 }
 
 /** Leaves are recomputed locally, so the dashboard does not trust the issuer for what it delegates. */
-export function toIdentity(human: Address, s: Extract<SessionView, { state: 'verified' }>): Identity {
+export function toIdentity(human: Address, s: Extract<SessionView, { state: 'verified' }>, demo = false): Identity {
   const leaves = Object.fromEntries(s.disclosures.map((d) => [d.key, leafHash(human, d)]))
   const attributes = Object.fromEntries(s.disclosures.map((d) => [d.key, d.value]))
-  return { attributes, disclosures: s.disclosures, leaves, txHash: s.attestTx, root: s.root }
+  return { attributes, disclosures: s.disclosures, leaves, txHash: s.attestTx, root: s.root, demo }
 }
 
 /** The saved disclosures only prove something while their root is the human's current, valid attestation on-chain. */

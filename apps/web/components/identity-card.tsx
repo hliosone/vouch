@@ -23,10 +23,10 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
     if (identity) attestationCurrent(human, identity.root).then(setCurrent).catch(() => setCurrent(true))
   }, [human, identity])
 
-  const start = async () => {
+  const start = async (demo = false) => {
     setError(undefined)
     try {
-      setSession(await startSession(human))
+      setSession(await startSession(human, demo))
     } catch (e) {
       setError(errorText(e))
     }
@@ -40,7 +40,7 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
       if (!view || view.state === 'pending') return
       setSession(undefined)
       if (view.state !== 'verified') return setError(view.cause || 'Verification failed')
-      const id = toIdentity(human, view)
+      const id = toIdentity(human, view, session.mode === 'mock')
       saveIdentity(human, id)
       onIdentity(id)
     }, 2000)
@@ -53,7 +53,7 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
     (current ? (
       <Pill tone="in">
         <Check className="size-3" strokeWidth={2.8} aria-hidden="true" />
-        Verified
+        {identity.demo ? 'Demo identity' : 'Verified with EUDI'}
       </Pill>
     ) : (
       <Pill tone="alert">
@@ -98,7 +98,7 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
               This attestation is no longer the one on-chain. Verify again.
             </p>
           )}
-          <Button variant="secondary" className="mt-4 self-start" onClick={start}>
+          <Button variant="secondary" className="mt-4 self-start" onClick={() => start()}>
             Verify again
           </Button>
         </div>
@@ -118,9 +118,10 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
             <p className="text-[14px] leading-[1.55] text-muted">
               Only yes or no answers go on-chain, as a salted root. Never your birth date or your country. Merchants choose which attributes they require, and you pick which ones each agent gets.
             </p>
-            <Button className="mt-1" onClick={start}>
-              Verify with EU wallet
-            </Button>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <Button onClick={() => start()}>Verify with EU wallet</Button>
+              <Button variant="secondary" onClick={() => start(true)}>No EUDI wallet? Use a demo identity</Button>
+            </div>
           </div>
         </div>
       )}

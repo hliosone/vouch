@@ -62,10 +62,18 @@ export async function setupAgent(human: Address, signer: Address, p: PolicyInput
   return { account: log.args.account, agentId: log.args.agentId.toString() }
 }
 
-export async function fundAccount(human: Address, account: Address, amount: string) {
+/**
+ * ERC-20 funding needs an allowance, then fund() pulls it. When the allowance is short we approve up to `approveUpTo`
+ * (the budget), so later top-ups are a single transaction.
+ */
+export async function fundAccount(human: Address, account: Address, amount: string, approveUpTo = 0n) {
   const value = usdc(amount)
   const w = wallet()
-  await confirm(await w.writeContract({ account: human, chain: arc, address: ARC.usdc, abi: erc20Abi, functionName: 'approve', args: [account, value] }))
+  const allowance = await publicClient.readContract({ address: ARC.usdc, abi: erc20Abi, functionName: 'allowance', args: [human, account] })
+  if (allowance < value) {
+    const approve = approveUpTo > value ? approveUpTo : value
+    await confirm(await w.writeContract({ account: human, chain: arc, address: ARC.usdc, abi: erc20Abi, functionName: 'approve', args: [account, approve] }))
+  }
   await confirm(await w.writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'fund', args: [value] }))
 }
 

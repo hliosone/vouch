@@ -108,9 +108,9 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
             </div>
             <div>
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[12.5px] font-[600] text-muted">Budget</p>
+                <p className="text-[12.5px] font-[600] text-muted">Spent</p>
                 <p className="tabular text-[13px] font-[650] text-ink">
-                  {usdc(state.spent)} <span className="font-[550] text-muted">of {usdc(state.budget)}</span>
+                  {usdc(state.spent)} <span className="font-[550] text-muted">of {usdc(state.budget)} budget</span>
                 </p>
               </div>
               <div

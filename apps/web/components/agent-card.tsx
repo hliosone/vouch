@@ -9,17 +9,12 @@ import { saveAgent, type Identity, type SavedAgent } from '@/lib/store'
 import { useStep } from '@/lib/use-step'
 import { AccountView } from './account-view'
 import { AgentPass, attrLabel } from './agent-pass'
+import { PayeesInput } from './payees-input'
 import { Button, Card, Field, Input, Pill, Status } from './ui'
 
-function parsePayees(text: string): Address[] {
-  const list = text.split(/[\s,]+/).filter(Boolean)
-  const bad = list.find((a) => !isAddress(a))
-  if (bad) throw new Error(`Not an address: ${bad}`)
-  return list as Address[]
-}
-
 export function AgentCard({ human, identity, agent, onAgent }: { human: Address; identity?: Identity; agent?: SavedAgent; onAgent: (a: SavedAgent) => void }) {
-  const [form, setForm] = useState({ signer: '', perTxCap: '10', budget: '30', expiryHours: '24', payees: config.merchant, amount: '2' })
+  const [form, setForm] = useState({ signer: '', perTxCap: '10', budget: '30', expiryHours: '24', amount: '2' })
+  const [payees, setPayees] = useState<Address[]>(config.merchant ? [config.merchant as Address] : [])
   const keys = Object.keys(identity?.leaves ?? {})
   const [off, setOff] = useState<string[]>([])
   const picked = keys.filter((k) => !off.includes(k))
@@ -34,7 +29,7 @@ export function AgentCard({ human, identity, agent, onAgent }: { human: Address;
     runCreate('Sign the permit, then confirm the transaction...', async () => {
       if (!isAddress(form.signer)) throw new Error('Signer must be an address')
       const leaves = picked.map((k) => identity!.leaves[k])
-      const { account, agentId } = await setupAgent(human, form.signer, { ...form, payees: parsePayees(form.payees) }, leaves, form.amount)
+      const { account, agentId } = await setupAgent(human, form.signer, { ...form, payees }, leaves, form.amount)
       const a: SavedAgent = { account, signer: form.signer, agentId, delegatedKeys: picked, funded: form.amount }
       saveAgent(human, a)
       onAgent(a)
@@ -70,8 +65,8 @@ export function AgentCard({ human, identity, agent, onAgent }: { human: Address;
             <Field label="Expiry" hint="hours" className="col-span-6 sm:col-span-2">
               <Input value={form.expiryHours} onChange={set('expiryHours')} inputMode="numeric" />
             </Field>
-            <Field label="Payees" hint="Comma separated" className="col-span-6">
-              <Input value={form.payees} onChange={set('payees')} placeholder="0x..., 0x..." />
+            <Field label="Allowed merchants" hint="The agent can only pay these" className="col-span-6">
+              <PayeesInput value={payees} onChange={setPayees} />
             </Field>
           </div>
 
