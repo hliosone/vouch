@@ -57,20 +57,20 @@ export function AgentCard({ human, identity, agent, onAgent }: { human: Address;
           <h3 className="text-[15px] font-[720] text-ink">New agent</h3>
           <p className="mt-1 text-[13.5px] leading-[1.5] text-muted">One free signature and one transaction create the account, fund it and register the agent.</p>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-6">
-            <Field label="Agent signer" hint="The key your agent signs with" className="sm:col-span-6">
+          <div className="mt-5 grid grid-cols-6 gap-3">
+            <Field label="Agent signer" hint="The key your agent signs with" className="col-span-6">
               <Input value={form.signer} onChange={set('signer')} placeholder="0x..." className="w-full" />
             </Field>
-            <Field label="Per payment cap" hint="USDC" className="sm:col-span-2">
+            <Field label="Per payment cap" hint="USDC" className="col-span-3 sm:col-span-2">
               <Input value={form.perTxCap} onChange={set('perTxCap')} inputMode="decimal" />
             </Field>
-            <Field label="Budget" hint="USDC" className="sm:col-span-2">
+            <Field label="Budget" hint="USDC" className="col-span-3 sm:col-span-2">
               <Input value={form.budget} onChange={set('budget')} inputMode="decimal" />
             </Field>
-            <Field label="Expiry" hint="hours" className="sm:col-span-2">
+            <Field label="Expiry" hint="hours" className="col-span-6 sm:col-span-2">
               <Input value={form.expiryHours} onChange={set('expiryHours')} inputMode="numeric" />
             </Field>
-            <Field label="Payees" hint="Comma separated" className="sm:col-span-6">
+            <Field label="Payees" hint="Comma separated" className="col-span-6">
               <Input value={form.payees} onChange={set('payees')} placeholder="0x..., 0x..." />
             </Field>
           </div>

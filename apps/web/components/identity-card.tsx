@@ -66,7 +66,7 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
     <Card title="Identity" aside={badge}>
       {identity && !pending ? (
         <div className="flex flex-col">
-          <ul className="grid gap-2.5 sm:grid-cols-2">
+          <ul className="grid grid-cols-2 gap-2.5">
             {Object.entries(identity.attributes).map(([k, v]) => {
               const no = isNo(v)
               return (

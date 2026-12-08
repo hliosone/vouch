@@ -63,6 +63,8 @@ export function AgentPass({
       >
         <ArcArt dim={dim} />
         <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 18% 8%, rgb(140 175 255 / 22%), transparent 52%)' }} />
+        {/* Darkens the arcs under the limits, so the figures stay clear of the line art. */}
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(52% 44% at 84% 90%, rgb(5 10 28 / 88%) 30%, transparent)' }} />
         <div className="relative flex h-full flex-col justify-between p-[6cqi]">
           <div className="flex items-start justify-between gap-[3cqi]">
             <span className="flex items-center gap-[1.6cqi]">
