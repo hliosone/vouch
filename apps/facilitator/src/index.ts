@@ -16,11 +16,12 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import { createWalletClient, defineChain, http, publicActions, type Address, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { activity, record, shortError } from "./activity.js";
+import { activity, persist, record, shortError } from "./activity.js";
 import { chainReads } from "./reads.js";
 import { vouchCheck, vouchInput } from "./vouch.js";
 
 dotenv.config({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) });
+persist(process.env.ACTIVITY_FILE || fileURLToPath(new URL("../../../.vouch/activity.json", import.meta.url)));
 
 // Configuration
 const PORT = process.env.PORT || "4020";
