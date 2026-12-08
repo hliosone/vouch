@@ -15,7 +15,7 @@ const verifier =
 const writer = viemWriter({ pk: process.env.ISSUER_PK, registry: process.env.VOUCH_REGISTRY, rpc: process.env.ARC_RPC_URL });
 
 const port = Number(process.env.PORT ?? 4022);
-createApp(createSessions({ verifier, writer, now })).listen(port, () => {
+createApp(createSessions({ verifier, writer, now }), now).listen(port, () => {
   console.log(`[issuer] listening on :${port}, IDENTITY_MODE=${mode}${mode === "mock" ? " (DEMO identity, no wallet)" : ""}`);
   if (!process.env.VOUCH_REGISTRY) console.log("[issuer] VOUCH_REGISTRY not set: sessions will end in attest_failed");
 });
