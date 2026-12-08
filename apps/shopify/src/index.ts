@@ -15,4 +15,10 @@ const x402 = new x402ResourceServer(new HTTPFacilitatorClient({ url: facilitator
 );
 const app = createApp({ shopify: shopifyFromEnv(), x402, payTo: need("MERCHANT_ADDRESS"), dryRun });
 
+// Same as the merchant: wait for the facilitator so the first paid request does not cache a startup failure.
+for (let i = 0; i < 60; i++) {
+  if (await fetch(`${facilitatorUrl}/supported`).then((r) => r.ok, () => false)) break;
+  await new Promise((r) => setTimeout(r, 3000));
+}
+
 app.listen(port, () => console.log(`[shopify] :${port} facilitator=${facilitatorUrl} DRY_RUN=${dryRun}`));
