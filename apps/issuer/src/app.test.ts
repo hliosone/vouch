@@ -32,10 +32,25 @@ async function signed(issuedAt = Math.floor(T0 / 1000), signer = human) {
 afterEach(() => new Promise<void>((r) => server.close(() => r())));
 
 describe("issuer HTTP", () => {
+  it("routes mode demo to the demo sessions next to live ones", async () => {
+    const clock = { now: T0 };
+    const now = () => clock.now;
+    const live = createSessions({ verifier: { mode: "live", start: async () => ({ transactionId: "t", link: "openid4vp://x" }), poll: async () => ({ state: "pending" }) }, writer, now });
+    server = createApp(live, now, createSessions({ verifier: createMockVerifier({ now }), writer, now }));
+    await new Promise<void>((r) => server.listen(0, r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    expect(await (await fetch(`${base}/health`)).json()).toEqual({ ok: true, mode: "live", demo: true });
+    const d = await (await post(`${base}/sessions`, { ...(await signed()), mode: "demo" })).json();
+    const l = await (await post(`${base}/sessions`, await signed())).json();
+    expect(d.mode).toBe("mock");
+    expect(l.mode).toBe("live");
+    expect((await fetch(`${base}/sessions/${d.id}`)).status).toBe(200);
+  });
+
   it("health and CORS preflight", async () => {
     const { base } = await start();
     const h = await fetch(`${base}/health`);
-    expect(await h.json()).toEqual({ ok: true, mode: "mock" });
+    expect(await h.json()).toEqual({ ok: true, mode: "mock", demo: false });
     expect(h.headers.get("access-control-allow-origin")).toBe("*");
     const pre = await fetch(`${base}/sessions`, { method: "OPTIONS" });
     expect(pre.status).toBe(204);

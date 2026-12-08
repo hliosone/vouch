@@ -11,7 +11,7 @@ const MAX_SKEW_S = 60;
 
 export { attestationMessage };
 
-type SessionRequest = { human?: unknown; signature?: unknown; issuedAt?: unknown } | null;
+type SessionRequest = { human?: unknown; signature?: unknown; issuedAt?: unknown; mode?: unknown } | null;
 
 async function signedByHuman(body: SessionRequest, human: Address, nowMs: number) {
   const { signature, issuedAt } = body ?? {};
@@ -41,24 +41,26 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   return JSON.parse(raw);
 }
 
-export function createApp(sessions: Sessions, now: () => number = Date.now) {
+/** `demo`: optional mock sessions next to live ones, for people without an EUDI wallet (POST body mode "demo"). */
+export function createApp(sessions: Sessions, now: () => number = Date.now, demo?: Sessions) {
   return createServer(async (req, res) => {
     const path = new URL(req.url ?? "/", "http://x").pathname;
     try {
       if (req.method === "OPTIONS") return send(res, 204);
-      if (req.method === "GET" && path === "/health") return send(res, 200, { ok: true, mode: sessions.mode });
+      if (req.method === "GET" && path === "/health") return send(res, 200, { ok: true, mode: sessions.mode, demo: !!demo });
 
       if (req.method === "POST" && path === "/sessions") {
         const body = (await readJson(req).catch(() => null)) as SessionRequest;
         const human = body?.human;
         if (typeof human !== "string" || !isAddress(human)) return send(res, 400, { error: "human must be an address" });
         if (!(await signedByHuman(body, human, now()))) return send(res, 401, { error: "bad or stale human signature" });
-        return send(res, 201, await sessions.create(human));
+        const target = body?.mode === "demo" && demo ? demo : sessions;
+        return send(res, 201, await target.create(human));
       }
 
       const m = /^\/sessions\/([^/]+)$/.exec(path);
       if (req.method === "GET" && m) {
-        const view = await sessions.get(m[1]);
+        const view = (await sessions.get(m[1])) ?? (await demo?.get(m[1]));
         return view ? send(res, 200, view) : send(res, 404, { error: "unknown or expired session" });
       }
 
