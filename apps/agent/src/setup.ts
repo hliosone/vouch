@@ -2,7 +2,8 @@
 // Usage: npm run setup -w @vouch/agent                 attest, then create, fund and register AGENT and AGENT_NODELEG
 //        npm run setup -w @vouch/agent -- revoke <ROLE>
 //        npm run setup -w @vouch/agent -- restore <ROLE>
-import { encodeAbiParameters, erc20Abi, formatUnits, isAddressEqual, parseEventLogs, type Address } from "viem";
+//        npm run setup -w @vouch/agent -- topup <ROLE> <USDC>
+import { encodeAbiParameters, erc20Abi, formatUnits, isAddressEqual, parseEventLogs, parseUnits, type Address } from "viem";
 import { ARC, agentAccountAbi, erc8004Abi, ERC8004_ACCOUNT_KEY, factoryAbi, registryAbi } from "@vouch/core";
 import { requestAttestation, type Attestation } from "./attestation.js";
 import { humanClient, send, type HumanClient } from "./chain.js";
@@ -110,11 +111,20 @@ async function setRevoked(client: HumanClient, role: AgentRole, on: boolean) {
   await send(client, on ? "revoke" : "restore", client.writeContract({ address: account, abi: agentAccountAbi, functionName: "setRevoked", args: [on] }));
 }
 
+/** Adds USDC to an agent account, e.g. before replaying the demo. */
+async function topUp(client: HumanClient, role: AgentRole, usdc: string) {
+  const { account } = readBundle(role);
+  const amount = parseUnits(usdc, 6);
+  await send(client, "approve", client.writeContract({ address: ARC.usdc, abi: erc20Abi, functionName: "approve", args: [account, amount] }));
+  await send(client, `fund ${usdc} USDC`, client.writeContract({ address: account, abi: agentAccountAbi, functionName: "fund", args: [amount] }));
+}
+
 async function main() {
-  const [command, role] = process.argv.slice(2);
+  const [command, role, amount] = process.argv.slice(2);
   const client = humanClient();
   if (command === "revoke" || command === "restore") return setRevoked(client, agentRole(role), command === "revoke");
-  if (command) throw new Error("usage: setup [revoke|restore <ROLE>]");
+  if (command === "topup") return topUp(client, agentRole(role), amount ?? "5");
+  if (command) throw new Error("usage: setup [revoke|restore <ROLE> | topup <ROLE> <USDC>]");
 
   console.log(`human ${client.account.address}`);
   const att = await attestation(client);
