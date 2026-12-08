@@ -141,7 +141,7 @@ describe("vouchInput", () => {
     nonce: zeroHash,
   };
   const req = (extra: Record<string, unknown>) =>
-    ({ scheme: "exact", network: "eip155:5042002", amount: "5000000", payTo: MERCHANT, extra }) as PaymentRequirements;
+    ({ scheme: "exact", network: "eip155:5042002", amount: "5000000", payTo: MERCHANT, extra }) as unknown as PaymentRequirements;
   const pay = (extensions?: Record<string, unknown>) =>
     ({ x402Version: 2, payload: { authorization, signature: "0x" }, extensions }) as unknown as PaymentPayload;
   const vouch: VouchPayload = { agentId: "7", disclosures: [over18] };
