@@ -80,14 +80,15 @@ export function Pill({ tone = 'muted', className, children }: { tone?: Tone; cla
 }
 
 /** Where everything runs: Arc Testnet, with a live dot. */
-export function NetworkPill({ className }: { className?: string }) {
+export function NetworkPill({ compact, className }: { compact?: boolean; className?: string }) {
   return (
     <span className={cn('inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-[12.5px] font-[650] text-ink', className)}>
       <span className="relative grid size-2 place-items-center" aria-hidden="true">
         <span className="absolute size-2 rounded-full bg-in motion-safe:animate-[v-pulse_2.4s_ease-in-out_infinite]" />
         <span className="size-1.5 rounded-full bg-in" />
       </span>
-      Arc Testnet
+      {/* Compact: the dot only below sm, the name stays for screen readers. */}
+      <span className={cn(compact && 'max-sm:sr-only')}>Arc Testnet</span>
     </span>
   )
 }

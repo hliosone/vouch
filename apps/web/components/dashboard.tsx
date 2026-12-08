@@ -1,13 +1,14 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
 import type { Address } from 'viem'
 import { addressUrl, arc, connect, errorText } from '@/lib/chain'
 import { loadAgent, loadIdentity, type Identity, type SavedAgent } from '@/lib/store'
 import { ActivityCard } from './activity-card'
 import { AgentCard } from './agent-card'
+import { AgentPass } from './agent-pass'
 import { IdentityCard } from './identity-card'
-import { Button, Card, HashChip, Status, Wordmark } from './ui'
+import { SiteHeader } from './site-chrome'
+import { Button, HashChip, NetworkPill, Status } from './ui'
 
 export function Dashboard() {
   const [human, setHuman] = useState<Address>()
@@ -51,34 +52,65 @@ export function Dashboard() {
   const onIdentity = useCallback((i: Identity) => setIdentity(i), [])
 
   return (
-    <main className="mx-auto w-full max-w-[1120px] px-4 pb-16 sm:px-6">
-      <header className="flex h-16 items-center justify-between gap-3">
-        <Link href="/" aria-label="Vouch, home">
-          <Wordmark />
-        </Link>
-        {human ? <HashChip value={human} href={addressUrl(human)} /> : <Button onClick={onConnect}>Connect wallet</Button>}
-      </header>
-
-      {!human ? (
-        <Card title="Start" className="mx-auto mt-16 max-w-[480px]">
-          <p className="text-[15px] text-muted">Connect MetaMask. Vouch adds Arc Testnet to it if needed.</p>
-          <Button className="mt-5" onClick={onConnect}>
+    <>
+      <SiteHeader>
+        <NetworkPill compact />
+        {human ? (
+          <HashChip value={human} href={addressUrl(human)} />
+        ) : (
+          <Button onClick={onConnect} className="px-4 text-[14px]">
             Connect wallet
           </Button>
-          <div className="mt-3">
-            <Status text={error} tone="error" />
-          </div>
-        </Card>
-      ) : (
-        <div key={human} className="mt-4 grid items-start gap-5 lg:grid-cols-2">
-          <IdentityCard human={human} identity={identity} onIdentity={onIdentity} />
-          {/* On wide screens the agent card takes the right column; identity and activity stack on the left. */}
-          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            <AgentCard human={human} identity={identity} agent={agent} onAgent={setAgent} />
-          </div>
-          <ActivityCard />
-        </div>
-      )}
-    </main>
+        )}
+      </SiteHeader>
+
+      <main className="mx-auto w-full max-w-[1120px] px-4 pb-20 sm:px-6">
+        {!human ? (
+          <section aria-labelledby="start-title" className="grid items-center gap-12 py-14 md:py-24 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+            <div>
+              <h1 id="start-title" className="max-w-[16ch] text-balance text-[36px] font-[760] leading-[1.05] tracking-[-0.04em] text-ink sm:text-[48px]">
+                Give your agent a pass, with your limits
+              </h1>
+              <p className="mt-5 max-w-[46ch] text-[16px] leading-[1.6] text-muted sm:text-[17px]">Connect MetaMask. Vouch adds Arc Testnet to it if needed.</p>
+              <ol className="mt-8 flex flex-col gap-3 text-[15px] text-ink">
+                {['Verify you are over 18 with your EU wallet', 'Create, fund and register your agent', 'Watch it pay, or get refused, on Arc'].map((t, i) => (
+                  <li key={t} className="flex items-center gap-3">
+                    <span className="tabular grid size-7 shrink-0 place-items-center rounded-full border border-accent/40 text-[12.5px] font-[760] text-accent">{i + 1}</span>
+                    {t}
+                  </li>
+                ))}
+              </ol>
+              <Button className="mt-9 min-h-12 px-7" onClick={onConnect}>
+                Connect wallet
+              </Button>
+              <div className="mt-3">
+                <Status text={error} tone="error" />
+              </div>
+            </div>
+            <div className="relative mx-auto w-full max-w-[460px]" aria-hidden="true">
+              <div className="absolute inset-[-12%] rounded-full" style={{ background: 'radial-gradient(closest-side, color-mix(in srgb, var(--accent) 14%, transparent), transparent)' }} />
+              <AgentPass name="Your agent" attributes={['over18', 'region EU']} cap="10 USDC" budget="30 USDC" className="relative -rotate-[3deg] opacity-95" />
+            </div>
+          </section>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-3 pb-6 pt-8 sm:pt-10">
+              <div>
+                <h1 className="text-[30px] font-[760] leading-[1.1] tracking-[-0.035em] text-ink sm:text-[36px]">Dashboard</h1>
+                <p className="mt-2 max-w-[56ch] text-[15px] text-muted">Verify once, then give your agent its own account, attributes and limits.</p>
+              </div>
+            </div>
+            <div key={human} className="grid items-start gap-5 lg:grid-cols-[1fr_1.12fr]">
+              <IdentityCard human={human} identity={identity} onIdentity={onIdentity} />
+              {/* On wide screens the agent card takes the right column; identity and activity stack on the left. */}
+              <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                <AgentCard human={human} identity={identity} agent={agent} onAgent={setAgent} />
+              </div>
+              <ActivityCard />
+            </div>
+          </>
+        )}
+      </main>
+    </>
   )
 }
