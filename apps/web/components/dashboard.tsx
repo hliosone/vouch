@@ -11,15 +11,9 @@ import { SiteHeader } from './site-chrome'
 import { Button, HashChip, NetworkPill, Status } from './ui'
 
 const START = [
-  ['Prove your attributes', 'Present your EU digital identity once. Vouch keeps only yes or no answers (Over 18, EU region) and anchors a salted root on Arc.'],
-  [
-    'Give your agent a mandate',
-    'One transaction creates its smart account with your rules (cap per payment, budget, merchants, expiry), funds it and gives it an ERC-8004 identity. You choose which attributes it carries.',
-  ],
-  [
-    'Let it pay within the mandate',
-    'Merchants ask for attributes in x402. Payments inside the mandate settle in USDC on Arc in one block; anything else is refused with the exact reason. Revoke it in one click.',
-  ],
+  ['Verify once', 'Your EU identity wallet proves Over 18 and EU region. Only a salted proof lands on Arc, never your data.'],
+  ['Vouch for your agent', 'One transaction gives it a smart account, your spending rules, the attributes it may show and an ERC-8004 identity.'],
+  ['Stay in control', 'It settles x402 payments in USDC on its own. Anything off-policy is refused with the reason, and you can revoke it instantly.'],
 ] as const
 
 export function Dashboard() {
@@ -81,9 +75,9 @@ export function Dashboard() {
           <section aria-labelledby="start-title" className="grid items-center gap-12 py-14 md:py-24 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
             <div>
               <h1 id="start-title" className="max-w-[16ch] text-balance text-[36px] font-[760] leading-[1.05] tracking-[-0.04em] text-ink sm:text-[48px]">
-                Give your agent a mandate it cannot exceed
+                Vouch for your AI agent
               </h1>
-              <p className="mt-5 max-w-[46ch] text-[16px] leading-[1.6] text-muted sm:text-[17px]">Connect MetaMask. Vouch adds Arc Testnet to it if needed.</p>
+              <p className="mt-5 max-w-[46ch] text-[16px] leading-[1.6] text-muted sm:text-[17px]">It pays merchants on its own, carrying the attributes you vouch for and bound by rules it cannot change.</p>
               <ol className="mt-8 flex flex-col gap-5">
                 {START.map(([title, text], i) => (
                   <li key={title} className="grid grid-cols-[28px_1fr] gap-3.5">
@@ -112,7 +106,7 @@ export function Dashboard() {
             <div className="flex flex-wrap items-end justify-between gap-3 pb-6 pt-8 sm:pt-10">
               <div>
                 <h1 className="text-[30px] font-[760] leading-[1.1] tracking-[-0.035em] text-ink sm:text-[36px]">Dashboard</h1>
-                <p className="mt-2 max-w-[56ch] text-[15px] text-muted">Prove your attributes once, then give your agent a mandate: its own account, the attributes it carries and your limits.</p>
+                <p className="mt-2 max-w-[56ch] text-[15px] text-muted">Verify once, vouch for your agent, and follow every payment it makes or is refused.</p>
               </div>
             </div>
             <div key={human} className="grid items-start gap-5 lg:grid-cols-[1fr_1.12fr]">

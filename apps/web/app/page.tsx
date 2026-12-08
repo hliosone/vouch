@@ -58,9 +58,9 @@ const POINTS: { icon: LucideIcon; check: string; title: string; text: string; de
 ]
 
 const STEPS = [
-  ['Verify', 'The human presents their PID with OpenID4VP. The issuer keeps yes or no predicates only (Over 18, EU region) and writes a salted root to VouchRegistry.'],
-  ['Delegate', 'The human creates an AgentAccount with a policy, funds it, registers the agent in ERC-8004 and picks which attributes this agent gets.'],
-  ['Pay', 'The agent answers a 402 with a standard EIP-3009 authorization from its account. The USDC contract asks the account (ERC-1271), which checks the policy.'],
+  ['Verify', 'An EU identity wallet presents its PID over OpenID4VP. The issuer keeps yes or no predicates (Over 18, EU region) and anchors a salted root in VouchRegistry.'],
+  ['Vouch', 'One transaction creates the agent smart account with its spending policy, funds it, and gives it an ERC-8004 identity owned by the human.'],
+  ['Pay', 'The agent answers a 402 with a standard EIP-3009 authorization. The facilitator checks identity and attributes; USDC asks the account (ERC-1271) to check the policy.'],
   ['Refuse', 'Over the cap, missing attribute, revoked: refused with the exact reason. Even a direct call to USDC that skips the facilitator reverts.'],
 ]
 
@@ -108,10 +108,10 @@ function Hero() {
         <div>
           <NetworkPill />
           <h1 id="hero-title" className="mt-6 max-w-[14ch] text-balance text-[42px] font-[760] leading-[1.02] tracking-[-0.045em] text-ink sm:text-[56px] lg:text-[64px]">
-            Permissioned x402 for AI agents on Arc
+            Your AI agent pays. You vouch for it.
           </h1>
           <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.6] text-muted md:text-[19px]">
-            x402 says how an agent pays. Vouch says whether it may: the human proves their attributes, picks which ones each agent gets and sets the rules, and the agent pays alone in USDC inside them.
+            Vouch adds the permission layer x402 is missing: verified attributes merchants can require, delegated per agent, and spending rules enforced on Arc.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <LinkButton href="/app" className="min-h-12 px-7">
@@ -171,7 +171,7 @@ function Steps() {
       title="How it works"
       intro={
         <>
-          Four steps, from a wallet presentation to a refused payment.{' '}
+          From one wallet presentation to payments your agent makes alone.{' '}
           <a href="/how-it-works.html" className="font-[650] text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
             Open the full explainer
           </a>

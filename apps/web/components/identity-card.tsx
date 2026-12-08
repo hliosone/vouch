@@ -110,7 +110,7 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
             <IdCard className="size-7" strokeWidth={1.5} aria-hidden="true" />
           </span>
           <div className="flex min-w-0 flex-col items-start gap-3">
-            <p className="text-[16px] font-[720] text-ink">Prove your attributes with your EU digital identity wallet</p>
+            <p className="text-[16px] font-[720] text-ink">Verify once with your EU identity wallet</p>
             <div className="flex flex-wrap gap-2">
               <Pill tone="accent">Over 18</Pill>
               <Pill tone="accent">EU region</Pill>

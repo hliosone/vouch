@@ -5,7 +5,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: { default: 'Vouch', template: '%s · Vouch' },
-  description: 'Permissioned x402 payments for AI agents on Arc.',
+  description: 'Your AI agent pays. You vouch for it. Permissioned x402 on Arc.',
 }
 
 export const viewport: Viewport = {
