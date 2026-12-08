@@ -40,11 +40,13 @@ export function ActivityCard() {
 
 function ActivityRow({ item }: { item: ActivityItem }) {
   const paid = item.outcome === 'paid'
+  // Facilitator logs requirements from untrusted /verify bodies, so a bad row must not crash the render.
+  const amount = /^\d+$/.test(String(item.amount)) ? formatUnits(BigInt(item.amount), 6) : '?'
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-[14px]">
       <span className={cn('w-16 font-[700]', paid ? 'text-in' : 'text-alert')}>{paid ? 'Paid' : 'Refused'}</span>
-      <span className="tabular w-28 font-[650]">{formatUnits(BigInt(item.amount), 6)} USDC</span>
-      <span className="font-mono text-[13px] text-muted">to {short(item.payTo)}</span>
+      <span className="tabular w-28 font-[650]">{amount} USDC</span>
+      <span className="font-mono text-[13px] text-muted">to {short(String(item.payTo ?? ''))}</span>
       {item.reason && <span className="font-mono text-[12.5px] text-alert">{item.reason.replace(/^vouch:/, '')}</span>}
       <span className="ml-auto flex items-center gap-3">
         {item.tx && <HashChip value={item.tx} href={txUrl(item.tx)} />}
