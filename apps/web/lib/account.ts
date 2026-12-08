@@ -48,6 +48,14 @@ export async function registerIdentity(human: Address, account: Address): Promis
   return agentId.toString()
 }
 
+/** After a new attestation the root changes, so the account must hold the new leaves of the same attributes. */
+export async function delegateLeaves(human: Address, account: Address, leaves: Hex[]) {
+  const w = wallet()
+  for (const leaf of leaves) {
+    await confirm(await w.writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setDelegated', args: [leaf, true] }))
+  }
+}
+
 export async function setRevoked(human: Address, account: Address, on: boolean) {
   await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setRevoked', args: [on] }))
 }

@@ -3,7 +3,8 @@ import type { Address, Hex } from 'viem'
 import type { Disclosure } from '@vouch/core'
 
 export type Identity = { attributes: Record<string, string>; disclosures: Disclosure[]; leaves: Record<string, Hex>; txHash?: Hex }
-export type SavedAgent = { account: Address; signer: Address; agentId?: string }
+/** `delegatedKeys`: the attributes the human chose to delegate, kept so a new attestation can be delegated again. */
+export type SavedAgent = { account: Address; signer: Address; agentId?: string; delegatedKeys?: string[] }
 
 const key = (human: Address, what: string) => `vouch:${human.toLowerCase()}:${what}`
 

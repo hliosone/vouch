@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { formatUnits, type Address } from 'viem'
-import { agentBundle, readAccount, setRevoked, type AccountState } from '@/lib/account'
+import { agentBundle, delegateLeaves, readAccount, setRevoked, type AccountState } from '@/lib/account'
 import { addressUrl, agentUrl, errorText } from '@/lib/chain'
 import type { Identity, SavedAgent } from '@/lib/store'
 import { useStep } from '@/lib/use-step'
@@ -19,6 +19,7 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
   const [state, setState] = useState<AccountState>()
   const [error, setError] = useState<string>()
   const [toggle, runToggle] = useStep()
+  const [redelegate, runRedelegate] = useStep()
   const [copied, setCopied] = useState(false)
 
   const load = useCallback(async () => {
@@ -41,6 +42,16 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
       await setRevoked(human, agent.account, !state!.revoked)
       await load()
       return state!.revoked ? 'Restored' : 'Revoked'
+    })
+
+  // Attributes the human delegated that the account does not hold for the current attestation.
+  const stale = state ? (agent.delegatedKeys ?? []).filter((k) => identity?.leaves[k] && !state.delegatedKeys.includes(k)) : []
+
+  const onRedelegate = () =>
+    runRedelegate('Delegating...', async () => {
+      await delegateLeaves(human, agent.account, stale.map((k) => identity!.leaves[k]!))
+      await load()
+      return 'Delegated'
     })
 
   const onCopy = async () => {
@@ -67,6 +78,15 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
           </Row>
           <Row label="Per payment cap">{usdc(state.perTxCap)}</Row>
           <Row label="Delegated">{state.delegatedKeys.join(', ') || 'None'}</Row>
+          {stale.length > 0 && (
+            <div className="mt-2 rounded-[14px] border border-line p-3 text-[14px]">
+              <p className="text-muted">You verified again, so {stale.join(', ')} must be delegated again for this attestation.</p>
+              <Button variant="secondary" className="mt-3" onClick={onRedelegate} disabled={redelegate.tone === 'busy'}>
+                Delegate again
+              </Button>
+              <Status {...redelegate} />
+            </div>
+          )}
           <Row label="Agent ID">
             {state.agentId === '0' ? (
               'Not registered'

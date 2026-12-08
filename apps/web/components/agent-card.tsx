@@ -38,7 +38,7 @@ export function AgentCard({ human, identity, agent, onAgent }: { human: Address;
       if (!isAddress(form.signer)) throw new Error('Signer must be an address')
       const leaves = picked.map((k) => identity!.leaves[k])
       const account = await createAccount(human, form.signer, { ...form, payees: parsePayees(form.payees) }, leaves)
-      update({ account, signer: form.signer })
+      update({ account, signer: form.signer, delegatedKeys: picked })
       return 'Account created'
     })
 
