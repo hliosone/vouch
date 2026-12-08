@@ -9,3 +9,4 @@ contracts/broadcast
 .vouch/
 contracts/lib
 .run/
+.env.local
