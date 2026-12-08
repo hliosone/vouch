@@ -1,6 +1,6 @@
 // AgentAccount actions from the human's wallet. Every write waits for its receipt before the next one.
-import { encodeAbiParameters, erc20Abi, parseEventLogs, parseUnits, type Address, type Hex } from 'viem'
-import { ARC, ERC8004_ACCOUNT_KEY, agentAccountAbi, erc8004Abi, factoryAbi, type AgentBundle, type Disclosure } from '@vouch/core'
+import { encodeAbiParameters, erc20Abi, parseEventLogs, parseSignature, parseUnits, type Address, type Hex } from 'viem'
+import { ARC, ERC8004_ACCOUNT_KEY, USDC_DOMAIN, agentAccountAbi, erc8004Abi, factoryAbi, factoryV2Abi, permitTypes, type AgentBundle, type Disclosure } from '@vouch/core'
 import { arc, confirm, publicClient, wallet } from './chain'
 import { config } from './config'
 
@@ -24,6 +24,42 @@ export async function createAccount(human: Address, signer: Address, p: PolicyIn
   const [log] = parseEventLogs({ abi: factoryAbi, eventName: 'AccountCreated', logs: receipt.logs })
   if (!log) throw new Error('AccountCreated event not found')
   return log.args.account
+}
+
+const noncesAbi = [{ type: 'function', name: 'nonces', stateMutability: 'view', inputs: [{ type: 'address' }], outputs: [{ type: 'uint256' }] }] as const
+
+/**
+ * One-transaction setup through AgentAccountFactoryV2 (same flow as apps/agent/src/quick-setup.ts): a free EIP-2612
+ * permit signature for the funding amount, then setup() creates, funds and registers the account in ERC-8004.
+ */
+export async function setupAgent(human: Address, signer: Address, p: PolicyInput, leaves: Hex[], amount: string): Promise<{ account: Address; agentId: string }> {
+  if (!config.factoryV2) throw new Error('NEXT_PUBLIC_AGENT_FACTORY_V2 is not set')
+  const factory = config.factoryV2
+  const value = usdc(amount)
+  const now = Math.floor(Date.now() / 1000)
+  const deadline = BigInt(now + 900)
+  const expiresAt = BigInt(now + Number(p.expiryHours) * 3600)
+  const policy = { perTxCap: usdc(p.perTxCap), budget: usdc(p.budget), expiresAt, payees: p.payees }
+  const w = wallet()
+  const nonce = await publicClient.readContract({ address: ARC.usdc, abi: noncesAbi, functionName: 'nonces', args: [human] })
+  const sig = parseSignature(
+    await w.signTypedData({ account: human, domain: USDC_DOMAIN, types: permitTypes, primaryType: 'Permit', message: { owner: human, spender: factory, value, nonce, deadline } }),
+  )
+  const v = sig.v !== undefined ? Number(sig.v) : sig.yParity + 27
+  // The account address is only known inside setup(), so the card holds a name; the factory's "vouch.account" metadata binds it.
+  const uri = `data:application/json;base64,${btoa(JSON.stringify({ name: 'Vouch agent' }))}`
+  const hash = await w.writeContract({
+    account: human,
+    chain: arc,
+    address: factory,
+    abi: factoryV2Abi,
+    functionName: 'setup',
+    args: [signer, policy, leaves, uri, value, deadline, v, sig.r, sig.s],
+  })
+  const receipt = await confirm(hash)
+  const [log] = parseEventLogs({ abi: factoryV2Abi, eventName: 'AgentSetUp', logs: receipt.logs })
+  if (!log) throw new Error('AgentSetUp event not found')
+  return { account: log.args.account, agentId: log.args.agentId.toString() }
 }
 
 export async function fundAccount(human: Address, account: Address, amount: string) {

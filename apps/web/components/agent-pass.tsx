@@ -30,6 +30,13 @@ function ArcArt({ dim }: { dim?: boolean }) {
   )
 }
 
+/** How an attribute reads everywhere: "Over 18", "EU region". Region comes from the PID nationality, EU or NON_EU. */
+export function attrLabel(key: string, value?: string) {
+  if (key === 'over18') return 'Over 18'
+  if (key === 'region') return value === 'NON_EU' ? 'Non-EU region' : 'EU region'
+  return value && value !== 'true' ? `${key} ${value}` : key
+}
+
 export type PassStatus = { text: string; tone: 'in' | 'alert' }
 
 export function AgentPass({
