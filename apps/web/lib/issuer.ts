@@ -1,41 +1,37 @@
-// Client for the issuer service (apps/issuer, port 4022).
+// Client for the issuer service (apps/issuer, port 4022). Shapes follow apps/issuer/src/sessions.ts.
 import { leafHash, type Disclosure } from '@vouch/core'
 import type { Address, Hex } from 'viem'
 import { config } from './config'
 import type { Identity } from './store'
 
-export type Session = {
-  id: string
-  url: string
-  status: 'pending' | 'verified' | 'failed'
-  attributes?: Record<string, string>
-  disclosures?: Disclosure[]
-  txHash?: Hex
-  error?: string
-}
+export type Started = { id: string; link: string }
+
+export type SessionView =
+  | { state: 'pending' }
+  | { state: 'verified'; root: Hex; disclosures: Disclosure[]; leaves: Record<string, Hex>; attestTx: Hex }
+  | { state: 'rejected' | 'error'; cause: string }
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) throw new Error(`Issuer: ${res.status} ${await res.text()}`)
   return res.json() as Promise<T>
 }
 
-export async function startSession(human: Address): Promise<Session> {
+export async function startSession(human: Address): Promise<Started> {
   const res = await fetch(`${config.issuerUrl}/sessions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ human }),
   })
-  return json<Session>(res)
+  return json<Started>(res)
 }
 
-export async function getSession(id: string): Promise<Session> {
-  return json<Session>(await fetch(`${config.issuerUrl}/sessions/${id}`))
+export async function getSession(id: string): Promise<SessionView> {
+  return json<SessionView>(await fetch(`${config.issuerUrl}/sessions/${id}`))
 }
 
 /** Leaves are recomputed locally, so the dashboard does not trust the issuer for what it delegates. */
-export function toIdentity(human: Address, s: Session): Identity {
-  const disclosures = s.disclosures ?? []
-  const leaves = Object.fromEntries(disclosures.map((d) => [d.key, leafHash(human, d)]))
-  const attributes = s.attributes ?? Object.fromEntries(disclosures.map((d) => [d.key, d.value]))
-  return { attributes, disclosures, leaves, txHash: s.txHash }
+export function toIdentity(human: Address, s: Extract<SessionView, { state: 'verified' }>): Identity {
+  const leaves = Object.fromEntries(s.disclosures.map((d) => [d.key, leafHash(human, d)]))
+  const attributes = Object.fromEntries(s.disclosures.map((d) => [d.key, d.value]))
+  return { attributes, disclosures: s.disclosures, leaves, txHash: s.attestTx }
 }

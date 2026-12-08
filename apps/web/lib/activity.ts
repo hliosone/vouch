@@ -1,17 +1,18 @@
-// Facilitator activity feed (apps/facilitator, port 4020, GET /activity).
-import type { Address, Hex } from 'viem'
+// Facilitator activity feed (apps/facilitator, port 4020, GET /activity). Shape follows apps/facilitator/src/activity.ts.
 import { config } from './config'
 
 export type ActivityItem = {
-  at: number
-  status: 'paid' | 'refused'
+  time: string
+  payer: string
+  payTo: string
   amount: string
-  payer?: Address
-  payee: Address
+  outcome: 'paid' | 'refused'
   reason?: string
-  txHash?: Hex
+  tx?: string
+  resource?: string
 }
 
+/** Newest first. */
 export async function fetchActivity(): Promise<ActivityItem[]> {
   const res = await fetch(`${config.facilitatorUrl}/activity`)
   if (!res.ok) throw new Error(`Facilitator: ${res.status}`)
