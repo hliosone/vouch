@@ -10,7 +10,7 @@ mandate is refused with the exact reason, and the policy holds even if the facil
 
 With the standard x402 `exact` scheme the agent holds a key that can sign any amount, to anyone, up to its whole
 balance. A prompt injection empties the wallet. Circle Agent Wallet spending policies exist on mainnet only and are
-enforced off-chain. Merchants that must sell only to adults or EU residents have no way to ask an agent for it.
+enforced off-chain. Merchants that must sell only to adults or only within the EU have no way to ask an agent for it.
 
 ## How it works
 

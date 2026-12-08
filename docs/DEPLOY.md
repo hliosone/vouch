@@ -6,7 +6,7 @@ Contracts are already on Arc Testnet; nothing on-chain is redeployed.
 | Service | Start command | Variables |
 |---|---|---|
 | facilitator | `npm run start -w @vouch/facilitator` | `FACILITATOR_PK`, `VOUCH_REGISTRY`, `AGENT_FACTORY`, `AGENT_FACTORY_V2` |
-| issuer | `npm run start -w @vouch/issuer` | `ISSUER_PK`, `VOUCH_REGISTRY`, `IDENTITY_MODE` (`mock` or `live`) |
+| issuer | `npm run start -w @vouch/issuer` | `ISSUER_PK`, `VOUCH_REGISTRY`, `IDENTITY_MODE=live` (a demo identity stays available, `ALLOW_DEMO=false` turns it off), `WALLET_SCHEME` (`openid4vp` for Paradym), `EUDIW_EXTRA_ISSUER_CA` (CA of the test PID issuer) |
 | merchant | `npm run start -w @vouch/merchant` | `MERCHANT_ADDRESS`, `FACILITATOR_URL` |
 | shopify | `npm run start -w @vouch/shopify` | `MERCHANT_ADDRESS`, `FACILITATOR_URL`, `SHOPIFY_SHOP`, `SHOPIFY_ADMIN_TOKEN` |
 | web | build `npm run build -w @vouch/web`, start `npm run start -w @vouch/web` | `NEXT_PUBLIC_ISSUER_URL`, `NEXT_PUBLIC_FACILITATOR_URL`, `NEXT_PUBLIC_VOUCH_REGISTRY`, `NEXT_PUBLIC_AGENT_FACTORY`, `NEXT_PUBLIC_AGENT_FACTORY_V2`, `NEXT_PUBLIC_MERCHANT_ADDRESS` |
@@ -22,6 +22,12 @@ Every service reads `PORT` from Railway. Install command: `npm ci` (tsx is a run
    time: redeploy the web service after changing them.
 5. Run the CLI flow from a laptop against the public URLs (`MERCHANT_URL`, `SHOP_URL` for `scripts/demo.sh`,
    `ISSUER_URL` for setup).
+
+## Test PID issuer (optional)
+
+For judges who want a real EUDI flow without an EU PID: `npx tsx scripts/test-pid-issuer/issuer.ts` serves a form that
+issues a test PID to a wallet such as Paradym, through a cloudflared tunnel, and prints the base64 CA to put in the
+issuer's `EUDIW_EXTRA_ISSUER_CA`. Its CA is created once in `.run/test-issuer`.
 
 ## Notes
 
