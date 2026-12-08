@@ -6,7 +6,8 @@ import { decodeAbiParameters, encodeAbiParameters, parseAbi, toHex, type Address
 export const ARC = {
   chainId: 5042002,
   network: "eip155:5042002",
-  rpc: "https://rpc.testnet.arc.io",
+  // ARC_RPC_URL lets local runs point at an Anvil node with chain id 5042002.
+  rpc: (typeof process !== "undefined" && process.env.ARC_RPC_URL) || "https://rpc.testnet.arc.io",
   explorer: "https://explorer.testnet.arc.io",
   usdc: "0x3600000000000000000000000000000000000000",
   erc8004: "0x8004A818BFB912233c491871b3d84c89A494BD9e",
