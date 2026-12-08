@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vouch · Le dashboard, clic par clic</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Montserrat:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><button id="menu" type="button" aria-label="Ouvrir le menu">Menu</button><b>Vouch</b><span>Le dashboard, clic par clic</span></div>
+<div class="layout">
+<aside class="side" aria-label="Navigation"><a class="brand" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 A 9 9 0 0 1 21 17" stroke="#1f5bff" stroke-width="1.8"/><path d="M7.5 15.5 L 10.8 18.8 L 16.8 11.6" stroke="currentColor" stroke-width="2.2"/></svg><span><b>Vouch</b><span>Documentation interne</span></span></a><nav aria-label="Pages"><ol><li><a href="index.html">Vue d’ensemble</a></li><li><a href="contrats.html">Les contrats</a></li><li><a href="identite.html">Identité et vie privée</a></li><li><a href="paiement.html">Le paiement x402</a></li><li><a href="facilitator.html">Les contrôles du facilitator</a></li><li><a href="dashboard.html" aria-current=page>Le dashboard, clic par clic</a></li><li><a href="shopify.html">Shopify</a></li><li><a href="preuves.html">Preuves live</a></li><li><a href="demo.html">Anti-sèche démo</a></li></ol></nav><div class="foot">Arc Testnet uniquement. Chaque nom de fonction, d’event et d’adresse vient du code du dépôt.</div></aside>
+<main class="main" id="top">
+<div class="kicker">Le dashboard, clic par clic</div>
+<h1>Ce qui se passe à chaque clic</h1>
+<p class="lede">Le dashboard est la page <code>/app</code> de <code>apps/web</code> (Next.js). Trois cartes: <b>Identity</b>, <b>Agent</b>, <b>Activity</b>. Toutes les écritures partent du MetaMask de l’humain sur Arc Testnet. Les actions sont dans <code>apps/web/lib/account.ts</code> et <code>apps/web/lib/issuer.ts</code>.</p>
+
+<h2 id="etat">Où le dashboard garde ses données</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Quoi</th><th>Où</th><th>Rafraîchi</th></tr></thead><tbody>
+<tr><td data-l="Quoi">Identité: attributs, disclosures, feuilles, racine, tx, démo ou non</td><td data-l="Où"><code>localStorage["vouch:&lt;adresse&gt;:identity"]</code></td><td data-l="Rafraîchi">à chaque vérification</td></tr>
+<tr><td data-l="Quoi">Agent: account, signer, agentId, attributs choisis, montant financé</td><td data-l="Où"><code>localStorage["vouch:&lt;adresse&gt;:agent"]</code></td><td data-l="Rafraîchi">à la création, aux délégations</td></tr>
+<tr><td data-l="Quoi">État du compte: signer, solde, spent, policy, revoked, agentId, feuilles détenues</td><td data-l="Où">lu sur Arc (<code>readAccount</code>)</td><td data-l="Rafraîchi">toutes les 5 s, et après chaque action</td></tr>
+<tr><td data-l="Quoi">Attestation à jour ou non</td><td data-l="Où"><code>attestationOf(human)</code> comparé à la racine sauvée</td><td data-l="Rafraîchi">au chargement de l’identité</td></tr>
+<tr><td data-l="Quoi">Paiements et refus</td><td data-l="Où"><code>GET {facilitator}/activity</code></td><td data-l="Rafraîchi">toutes les 3 s</td></tr>
+</tbody></table></div>
+<p class="small muted">Chaque action utilise <code>useStep()</code>: une ligne de statut passe à « busy », puis au texte de succès, ou au message d’erreur court de viem. Chaque écriture attend son reçu (<code>confirm(hash)</code>) et échoue si la transaction revert.</p>
+
+<h2 id="connect">Connect wallet</h2>
+<div class="card flat">
+<p><b>MetaMask:</b> demande de connexion, puis changement de réseau. Pas de signature, pas de transaction.</p>
+<p><b>Appel:</b> <code>connect()</code> dans <code>lib/chain.ts</code>: <code>requestAddresses()</code>, puis <code>switchChain({ id: 5042002 })</code>. Si Arc est inconnu: <code>addChain</code> (RPC <code>https://rpc.testnet.arc.io</code>, monnaie USDC) puis de nouveau <code>switchChain</code>.</p>
+<p><b>Écran:</b> l’adresse apparaît en haut à droite. Le dashboard charge l’identité et l’agent sauvés pour cette adresse. Si l’utilisateur change de compte ou de réseau dans MetaMask, le dashboard suit (<code>accountsChanged</code>) ou redemande Arc (<code>chainChanged</code>).</p>
+</div>
+
+<h2 id="verify">Verify with EU wallet</h2>
+<div class="card flat">
+<p><b>MetaMask:</b> une signature de message, gratuite: <code>Vouch attestation for 0x... at &lt;issuedAt&gt;</code>.</p>
+<p><b>Appel:</b> <code>startSession(human)</code> puis <code>POST {issuer}/sessions</code>. Ensuite <code>getSession(id)</code> toutes les 2 s.</p>
+<p><b>Écran:</b> un QR dans un viseur, le bouton <b>Open in wallet on this device</b>, et « Waiting for the wallet... ». Après la présentation dans le wallet: les deux tuiles <b>Over 18</b> et <b>EU region</b> (Yes ou No), le lien vers la transaction d’attestation, le badge <b>Verified with EUDI</b>.</p>
+<p><b>On-chain:</b> <code>VouchRegistry.attest(human, root, expiresAt)</code>, envoyée et payée par l’issuer, pas par l’humain.</p>
+<p><a href="identite.html#oid4vp">Le flow OpenID4VP complet</a></p>
+</div>
+
+<h2 id="demoid">No EUDI wallet? Use a demo identity</h2>
+<div class="card flat">
+<p><b>MetaMask:</b> la même signature gratuite.</p>
+<p><b>Appel:</b> <code>startSession(human, true)</code>: le POST contient <code>mode: "demo"</code>. L’issuer répond <code>verified</code> après 3 s avec l’identité de test (1994-03-12, FR).</p>
+<p><b>Écran:</b> mêmes tuiles, badge <b>Demo identity</b>. <b>On-chain:</b> le même <code>attest</code> réel par l’issuer.</p>
+</div>
+
+<h2 id="again">Verify again</h2>
+<div class="card flat">
+<p>Relance la même vérification. L’issuer écrit une <b>nouvelle racine</b> avec de nouveaux sels. Conséquence: les feuilles que détient le compte de l’agent ne correspondent plus. La carte Agent affiche alors un encadré <i>You verified again, so ... must be delegated again for this attestation</i> et le bouton <b>Delegate again</b>.</p>
+<p>Si la racine a changé ailleurs (CLI, autre navigateur), la carte Identity affiche <b>Outdated</b>: <i>This attestation is no longer the one on-chain. Verify again.</i></p>
+</div>
+
+<h2 id="create">Create agent</h2>
+<p>Le formulaire <b>New agent</b>: <b>Agent signer</b> (l’adresse de la clé de l’agent, par exemple <code>AGENT_ADDRESS</code>), <b>Per payment cap</b> 10, <b>Budget</b> 30, <b>Expiry</b> 24 heures, <b>Allowed merchants</b> (le marchand de démo par défaut, ajout par adresse, suppression par la croix), les attributs à cocher, et <b>Fund with</b> 2 USDC. Le passe d’agent se met à jour pendant la saisie.</p>
+<div class="card flat">
+<p><b>MetaMask:</b> d’abord une <b>signature typée</b> Permit (gratuite), puis <b>une transaction</b>.</p>
+<p><b>Appel:</b> <code>setupAgent(human, signer, policy, leaves, amount)</code>: lecture de <code>USDC.nonces(human)</code>, <code>signTypedData</code> du Permit pour la factory V2, puis <code>AgentAccountFactoryV2.setup(signer, policy, leaves, uri, amount, deadline, v, r, s)</code>.</p>
+<p><b>On-chain, dans la même transaction:</b> identité ERC-8004 créée, compte déployé avec sa policy et ses feuilles, financé par permit, metadata <code>vouch.account</code> écrite, NFT donné à l’humain.</p>
+<p><b>Écran:</b> la checklist <b>Account created</b>, <b>Funded 2 USDC</b>, <b>ERC-8004 identity #N</b> se coche d’un coup quand la transaction confirme. Message: <b>Agent #N is ready</b>. Le badge de la carte passe à <b>Registered</b>.</p>
+</div>
+<div data-seq="setup"></div>
+
+<h2 id="vue">Ce que montre la carte Agent ensuite</h2>
+<ul class="tight">
+<li><b>Le passe d’agent</b>: <i>Agent #N</i>, les attributs que le compte détient vraiment on-chain, le plafond, le budget, le statut <b>Active</b>, <b>Revoked</b> ou <b>Expired</b> (le passe se désature).</li>
+<li><b>Balance</b>: <code>USDC.balanceOf(account)</code>. <b>Spent</b>: <code>spent()</code> sur le budget, avec une jauge qui devient rouge à 90 %.</li>
+<li><b>Delegated</b>: un chip par attribut, actif ou non. <b>Agent ID</b>: lien vers le NFT sur l’explorer. <b>Account</b>: lien vers le compte.</li>
+</ul>
+
+<h2 id="revoke">Revoke et Restore</h2>
+<div class="card flat">
+<p><b>MetaMask:</b> une transaction. <b>Appel:</b> <code>setRevoked(human, account, !revoked)</code>, soit <code>AgentAccount.setRevoked(true)</code> ou <code>(false)</code>. Event <code>RevokedSet</code>.</p>
+<p><b>Effet:</b> immédiat pour tout le monde. Le prochain paiement est refusé <span class="reason">REVOKED</span> par le facilitator, et même un appel direct à USDC revert.</p>
+<p><b>Écran:</b> statut <b>Revoked</b> en rouge, passe désaturé, le bouton devient <b>Restore</b>. Statut « Revoked » ou « Restored ».</p>
+</div>
+
+<h2 id="chips">Les chips d’attributs (× et +)</h2>
+<div class="card flat">
+<p><b>MetaMask:</b> une transaction par clic. <b>Appel:</b> <code>setDelegation(human, account, leaf, on)</code>, soit <code>AgentAccount.setDelegated(leaf, on)</code>. Event <code>DelegatedSet</code>.</p>
+<p><b>×</b> reprend l’attribut: le prochain achat qui l’exige est refusé <span class="reason">MISSING_ATTRIBUTE</span> (<i>not delegated</i>). <b>+</b> le donne. Le choix est aussi sauvé dans <code>delegatedKeys</code> pour pouvoir redéléguer après une nouvelle vérification.</p>
+</div>
+
+<h2 id="redelegate">Delegate again</h2>
+<div class="card flat">
+<p>N’apparaît qu’après une nouvelle vérification. <b>MetaMask:</b> une transaction par attribut à redonner. <b>Appel:</b> <code>delegateLeaves(human, account, leaves)</code>, une boucle de <code>setDelegated(leaf, true)</code> avec les feuilles de la nouvelle racine.</p>
+</div>
+
+<h2 id="manage">Manage rules and funds</h2>
+<p>Un panneau repliable. Il est prérempli avec la policy lue on-chain.</p>
+<div class="grid3">
+<div class="card flat"><h4>Save rules</h4><p><b>1 transaction.</b> <code>updatePolicy</code>, soit <code>AgentAccount.setPolicy({ perTxCap, budget, expiresAt, payees })</code>. Remplace toute la policy; l’expiration repart de maintenant. Event <code>PolicySet</code>. Écran: « Rules updated ».</p></div>
+<div class="card flat"><h4>Add funds</h4><p><b>1 ou 2 transactions.</b> <code>fundAccount(human, account, amount, budget)</code> lit l’allowance. Si elle est trop courte: <code>USDC.approve(account, max(budget, amount))</code>. Puis <code>AgentAccount.fund(amount)</code>, qui fait <code>funded += amount</code>. Les recharges suivantes ne demandent qu’une transaction.</p></div>
+<div class="card flat"><h4>Withdraw</h4><p><b>1 transaction.</b> <code>withdrawFunds</code>, soit <code>AgentAccount.withdraw(amount)</code>: <code>funded</code> baisse d’autant (au plus jusqu’à 0) et les USDC reviennent à l’humain. <code>spent()</code> ne change pas.</p></div>
+</div>
+
+<h2 id="bundle">Copy agent bundle</h2>
+<div class="card flat">
+<p><b>MetaMask:</b> rien. <b>Chaîne:</b> rien. Désactivé tant que <code>agentId</code> vaut 0.</p>
+<p><b>Appel:</b> <code>agentBundle(account, state, disclosures)</code> copie dans le presse-papiers un JSON <code>AgentBundle</code>. Il ne contient que les disclosures des attributs que le compte détient <b>on-chain</b>.</p>
+<pre><code>{
+  "account": "0x9C9b...174B",
+  "agentId": "898445",
+  "signer": "0xB292...a9a6",
+  "disclosures": [{ "key": "over18", "value": "true", "salt": "0x...", "proof": ["0x..."] }]
+}</code></pre>
+<p>Pour la CLI, il se sauve dans <code>.vouch/agents/&lt;ROLE&gt;.json</code>. La clé privée de l’agent n’est pas dedans: elle reste dans <code>.env</code>. Preuve: commande Shopify #1013 payée avec un bundle copié <a class="tx" href="https://explorer.testnet.arc.io/tx/0xfae16042ef57cfd154c56a09de15dfda6432529eaffe05e1d277a078b6a82135" target="_blank" rel="noreferrer" title="0xfae16042ef57cfd154c56a09de15dfda6432529eaffe05e1d277a078b6a82135">0xfae1...2135</a>.</p>
+</div>
+
+<h2 id="activity">Activity</h2>
+<div class="card flat">
+<p><b>Appel:</b> <code>fetchActivity()</code>, <code>GET {facilitator}/activity</code> toutes les 3 s. Aucune écriture.</p>
+<p><b>Écran:</b> une ligne par paiement, la plus récente en haut, qui apparaît en fondu: <b>Paid</b> en vert avec le lien de la transaction, ou <b>Refused</b> en rouge avec la raison sans le préfixe (<code>OVER_PER_TX_CAP</code>, <code>MISSING_ATTRIBUTE</code>, <code>REVOKED</code>...), le marchand, l’heure, le montant. Pill <b>Facilitator offline</b> si le service ne répond pas.</p>
+<p class="small muted">Le journal est celui de tout le facilitator, pas filtré par agent.</p>
+</div>
+
+<h2 id="recap">Récapitulatif: clic, appel, effet</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Clic</th><th>MetaMask</th><th>Appel</th><th>Effet on-chain</th></tr></thead><tbody>
+<tr><td data-l="Clic"><b>Connect wallet</b></td><td data-l="MetaMask">connexion, réseau</td><td data-l="Appel"><code>requestAddresses</code>, <code>switchChain</code> / <code>addChain</code></td><td data-l="Effet">aucun</td></tr>
+<tr><td data-l="Clic"><b>Verify with EU wallet</b></td><td data-l="MetaMask">1 signature gratuite</td><td data-l="Appel"><code>POST /sessions</code>, poll <code>GET /sessions/:id</code></td><td data-l="Effet"><code>VouchRegistry.attest</code> (payé par l’issuer)</td></tr>
+<tr><td data-l="Clic"><b>Use a demo identity</b></td><td data-l="MetaMask">1 signature gratuite</td><td data-l="Appel">idem, <code>mode: "demo"</code></td><td data-l="Effet">idem</td></tr>
+<tr><td data-l="Clic"><b>Create agent</b></td><td data-l="MetaMask">1 signature Permit + 1 transaction</td><td data-l="Appel"><code>AgentAccountFactoryV2.setup(...)</code></td><td data-l="Effet">NFT ERC-8004, compte V2, financement, metadata, NFT à l’humain</td></tr>
+<tr><td data-l="Clic"><b>Revoke</b> / <b>Restore</b></td><td data-l="MetaMask">1 transaction</td><td data-l="Appel"><code>setRevoked(true / false)</code></td><td data-l="Effet"><code>revoked</code> change</td></tr>
+<tr><td data-l="Clic"><b>× / +</b> sur un attribut</td><td data-l="MetaMask">1 transaction</td><td data-l="Appel"><code>setDelegated(leaf, on)</code></td><td data-l="Effet"><code>delegated[leaf]</code> change</td></tr>
+<tr><td data-l="Clic"><b>Delegate again</b></td><td data-l="MetaMask">1 transaction par attribut</td><td data-l="Appel"><code>setDelegated(leaf, true)</code></td><td data-l="Effet">nouvelles feuilles déléguées</td></tr>
+<tr><td data-l="Clic"><b>Save rules</b></td><td data-l="MetaMask">1 transaction</td><td data-l="Appel"><code>setPolicy(policy)</code></td><td data-l="Effet">policy remplacée, expiration remise à zéro</td></tr>
+<tr><td data-l="Clic"><b>Add funds</b></td><td data-l="MetaMask">1 ou 2 transactions</td><td data-l="Appel"><code>USDC.approve</code> si besoin, puis <code>fund(amount)</code></td><td data-l="Effet">USDC vers le compte, <code>funded</code> monte</td></tr>
+<tr><td data-l="Clic"><b>Withdraw</b></td><td data-l="MetaMask">1 transaction</td><td data-l="Appel"><code>withdraw(amount)</code></td><td data-l="Effet">USDC vers l’humain, <code>funded</code> baisse</td></tr>
+<tr><td data-l="Clic"><b>Copy agent bundle</b></td><td data-l="MetaMask">rien</td><td data-l="Appel"><code>agentBundle()</code>, presse-papiers</td><td data-l="Effet">aucun</td></tr>
+<tr><td data-l="Clic"><b>Activity</b></td><td data-l="MetaMask">rien</td><td data-l="Appel"><code>GET /activity</code> toutes les 3 s</td><td data-l="Effet">aucun</td></tr>
+</tbody></table></div>
+
+<h2 id="v1">L’ancien flow en six transactions</h2>
+<p><code>lib/account.ts</code> contient encore <code>createAccount</code> (V1 <code>create</code>) et <code>registerIdentity</code> (<code>register</code>, <code>setMetadata</code>, <code>setAgentId</code>), mais les composants ne les appellent plus: <b>Create agent</b> passe par <code>setupAgent</code> (V2). La première série de preuves du dashboard vient de ce flow V1: create, approve, fund, register, metadata, link. Voir <a href="preuves.html#dashboard">les preuves</a>.</p>
+
+<nav class="pager" aria-label="Pages voisines"><a href="facilitator.html"><span>Précédent</span>Les contrôles du facilitator</a><a class="next" href="shopify.html"><span>Suivant</span>Shopify</a></nav>
+</main>
+</div>
+<script src="site.js"></script><script src="flows.js"></script><script src="widgets.js"></script>
+</body>
+</html>

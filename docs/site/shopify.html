@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vouch · Shopify</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Montserrat:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><button id="menu" type="button" aria-label="Ouvrir le menu">Menu</button><b>Vouch</b><span>Shopify</span></div>
+<div class="layout">
+<aside class="side" aria-label="Navigation"><a class="brand" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 A 9 9 0 0 1 21 17" stroke="#1f5bff" stroke-width="1.8"/><path d="M7.5 15.5 L 10.8 18.8 L 16.8 11.6" stroke="currentColor" stroke-width="2.2"/></svg><span><b>Vouch</b><span>Documentation interne</span></span></a><nav aria-label="Pages"><ol><li><a href="index.html">Vue d’ensemble</a></li><li><a href="contrats.html">Les contrats</a></li><li><a href="identite.html">Identité et vie privée</a></li><li><a href="paiement.html">Le paiement x402</a></li><li><a href="facilitator.html">Les contrôles du facilitator</a></li><li><a href="dashboard.html">Le dashboard, clic par clic</a></li><li><a href="shopify.html" aria-current=page>Shopify</a></li><li><a href="preuves.html">Preuves live</a></li><li><a href="demo.html">Anti-sèche démo</a></li></ol></nav><div class="foot">Arc Testnet uniquement. Chaque nom de fonction, d’event et d’adresse vient du code du dépôt.</div></aside>
+<main class="main" id="top">
+<div class="kicker">Shopify</div>
+<h1>Une vraie boutique Shopify qui vend aux agents</h1>
+<p class="lede">Le service <code>apps/shopify</code> (port 4023) transforme chaque variante de produit en ressource x402. Le marchand règle les attributs exigés dans l’admin Shopify, produit par produit. Après paiement, une commande est créée et marquée payée avec le hash Arc.</p>
+
+<h2 id="produits">Les produits de démo</h2>
+<p>Créés par <code>apps/shopify/src/seed.ts</code> (sans doublon si on le relance):</p>
+<div class="tw"><table class="stack"><thead><tr><th>Produit</th><th>Prix</th><th>Metafield <code>vouch.attributes</code></th><th>Scène</th></tr></thead><tbody>
+<tr><td data-l="Produit">Wine, Grand Cru (18+)</td><td data-l="Prix">3.00 USDC</td><td data-l="Metafield"><code>{"over18":"true"}</code></td><td data-l="Scène">3 (refusé à AGENT_NODELEG), 4 (payé par AGENT)</td></tr>
+<tr><td data-l="Produit">EU travel eSIM, 5 GB (EU only)</td><td data-l="Prix">2.00 USDC</td><td data-l="Metafield"><code>{"region":"EU"}</code></td><td data-l="Scène">refusé au PID hors UE</td></tr>
+<tr><td data-l="Produit">Postcard</td><td data-l="Prix">1.00 USDC</td><td data-l="Metafield">aucun</td><td data-l="Scène">6 (refusé REVOKED), bundle copié</td></tr>
+</tbody></table></div>
+<p>Le seed crée aussi une <b>définition de metafield</b> épinglée, <i>Vouch required attributes</i> (namespace <code>vouch</code>, clé <code>attributes</code>, type <code>json</code>, propriétaire <code>PRODUCT</code>), avec l’aide: <i>Attributes an AI agent must prove to buy this product, for example {"over18":"true"}. Empty means none.</i> Le marchand la voit et la modifie dans la fiche produit.</p>
+
+<h2 id="metafield">Le metafield vouch.attributes</h2>
+<div class="src">apps/shopify/src/shopify.ts</div>
+<pre><code><span class="k">export function</span> parseAttributes(value: string | undefined): Record&lt;string, string&gt; {
+  <span class="c">// JSON objet; seules les valeurs string comptent. Tout format invalide = aucune exigence.</span>
+}
+<span class="k">async function</span> requiredAttributes(shopify, productId) {
+  <span class="k">const</span> { metafields = [] } = <span class="k">await</span> shopify(<span class="g">`products/${productId}/metafields.json?namespace=vouch`</span>);
+  <span class="k">return</span> parseAttributes(metafields.find((m) =&gt; m.key === <span class="g">"attributes"</span>)?.value);
+}</code></pre>
+<div class="callout info"><b>À savoir</b>Un metafield mal formé (pas du JSON, un tableau, des valeurs non string) vaut « aucune exigence ». C’est le comportement voulu par le code (« Anything malformed means no requirement »). Le marchand doit donc vérifier sa saisie.</div>
+
+<h2 id="402">Comment le service construit le 402 par produit</h2>
+<div class="src">apps/shopify/src/app.ts · GET /x402/buy?variant=&lt;id&gt;</div>
+<ol class="steps">
+<li><b>Contrôle de l’id.</b> <code>variant</code> doit être numérique, sinon 400.</li>
+<li><b>Initialisation x402 à la demande.</b> <code>x402.initialize()</code> lit <code>/supported</code> du facilitator au premier appel, et réessaie en cas d’échec (le facilitator peut démarrer après).</li>
+<li><b>Lecture Shopify.</b> <code>getVariant</code>: <code>variants/{id}.json</code> pour le prix, <code>products/{productId}.json?fields=title</code>, et les metafields <code>vouch</code> du produit. API Admin REST version <code>2026-01</code>.</li>
+<li><b>Exigences x402.</b> <code>buildAccepts</code> appelle <code>server.buildPaymentRequirements</code> avec <code>scheme: "exact"</code>, le réseau Arc, <code>payTo</code>, le prix converti en unités USDC (<code>parseUnits(price, 6)</code>), le domaine <code>{ name: "USDC", version: "2" }</code> et <b><code>extra.vouch = { requiredAttributes }</code></b>.</li>
+<li><b>Sans en-tête <code>PAYMENT-SIGNATURE</code></b> <code>createPaymentRequiredResponse(accepts, resource, "payment required", { vouch: ... })</code> et réponse <b>402</b> avec <code>PAYMENT-REQUIRED</code>. L’extension <code>vouch</code> est recopiée pour la découverte.</li>
+<li><b>Avec l’en-tête</b> <code>decodePaymentSignatureHeader</code>, puis <code>findMatchingRequirements</code>. Un en-tête illisible ou qui ne correspond pas donne de nouveau un 402 avec l’erreur.</li>
+<li><b>Vérification puis règlement.</b> <code>verifyAndSettle</code>: <code>x402.verifyPayment</code> (le facilitator <code>/verify</code>), puis <code>x402.settlePayment</code> (<code>/settle</code>). Un refus Vouch devient un 402 avec <code>vouch:&lt;RAISON&gt;</code>.</li>
+<li><b>Commande.</b> En-tête <code>PAYMENT-RESPONSE</code>, puis <code>placeOrder</code>. Réponse <code>{ order: "#1011", shopifyOrderId, transaction }</code>.</li>
+</ol>
+
+<h2 id="commande">La commande marquée payée</h2>
+<div class="src">apps/shopify/src/order.ts · placeOrder()</div>
+<ol class="steps">
+<li><code>POST draft_orders.json</code>: une ligne (la variante, quantité 1) et la note:
+<pre><code>Paid with USDC on Arc via Vouch
+Tx: 0x...
+https://explorer.testnet.arc.io/tx/0x...</code></pre></li>
+<li><code>PUT draft_orders/{id}/complete.json?payment_pending=false</code>: la commande brouillon devient une commande <b>payée</b>.</li>
+<li><code>POST orders/{orderId}/metafields.json</code>: metafield <code>vouch.tx_hash</code> (<code>single_line_text_field</code>) avec le hash.</li>
+<li><code>GET orders/{orderId}.json?fields=name</code>: le numéro lisible, par exemple <b>#1011</b>.</li>
+</ol>
+<p>Avec <code>DRY_RUN=true</code>, rien n’est écrit dans Shopify: le service logge ce qu’il ferait et renvoie <code>DRY-RUN-&lt;variant&gt;</code>.</p>
+<div class="callout ko"><b>Si l’écriture Shopify échoue</b>Le paiement est déjà final sur Arc. Le service renvoie 500 avec <code>{ order: null, transaction, error }</code>: le hash n’est jamais caché.</div>
+
+<h2 id="difference">Différence avec l’API de démo</h2>
+<p>L’API <code>apps/merchant</code> utilise le middleware Express x402: verify, puis la route, puis settle. Le service Shopify fait verify et settle lui-même, <b>avant</b> de créer la commande, pour n’écrire une commande que si l’argent est arrivé.</p>
+
+<h2 id="endpoints">Routes</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Route</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Route"><code>GET /x402/buy?variant=&lt;id&gt;</code></td><td data-l="Rôle">402 puis paiement et commande</td></tr>
+<tr><td data-l="Route"><code>GET /products</code></td><td data-l="Rôle">Toutes les variantes avec prix et <code>requiredAttributes</code> (pour trouver les ids du vin et de la carte)</td></tr>
+<tr><td data-l="Route"><code>GET /health</code></td><td data-l="Rôle"><code>{ ok: true, dryRun }</code></td></tr>
+</tbody></table></div>
+<p class="small muted">Variables: <code>MERCHANT_ADDRESS</code>, <code>FACILITATOR_URL</code>, <code>SHOPIFY_SHOP</code>, <code>SHOPIFY_ADMIN_TOKEN</code>, <code>DRY_RUN</code>. CORS expose <code>payment-required</code> et <code>payment-response</code>.</p>
+
+<nav class="pager" aria-label="Pages voisines"><a href="dashboard.html"><span>Précédent</span>Le dashboard, clic par clic</a><a class="next" href="preuves.html"><span>Suivant</span>Preuves live</a></nav>
+</main>
+</div>
+<script src="site.js"></script><script src="flows.js"></script><script src="widgets.js"></script>
+</body>
+</html>
