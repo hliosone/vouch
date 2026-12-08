@@ -81,7 +81,7 @@ export function createEudiVerifier(o: {
       });
       const t = await createTransaction(f, backend, request);
       log(`[issuer] request ${short(t.transactionId)} created`);
-      return { transactionId: t.transactionId, link: qrUrl("eudi-openid4vp", t) };
+      return { transactionId: t.transactionId, link: qrUrl(process.env.WALLET_SCHEME || "eudi-openid4vp", t) };
     },
     async poll(tx) {
       let r;
