@@ -94,7 +94,11 @@ const evmSigner = toFacilitatorEvmSigner({
 });
 
 // Vouch: reads go through the same client, the registry address comes from env.
-const reads = chainReads(viemClient as unknown as PublicClient, process.env.VOUCH_REGISTRY as Address | undefined);
+const reads = chainReads(
+  viemClient as unknown as PublicClient,
+  process.env.VOUCH_REGISTRY as Address | undefined,
+  process.env.AGENT_FACTORY as Address | undefined,
+);
 
 type Ctx = { paymentPayload: PaymentPayload; requirements: PaymentRequirements };
 

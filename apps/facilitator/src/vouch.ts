@@ -16,6 +16,8 @@ import { decodeAbiParameters, isAddressEqual, zeroHash, type Address, type Hex }
 export type Attestation = { root: Hex; expiresAt: bigint; revoked: boolean };
 
 export type Reads = {
+  /** True only for an AgentAccount deployed by AgentAccountFactory: its other reads can then be trusted. */
+  isFactoryAccount(account: Address): Promise<boolean>;
   check(account: Address, to: Address, value: bigint, validBefore: bigint): Promise<number>;
   owner(account: Address): Promise<Address>;
   agentId(account: Address): Promise<bigint>;
@@ -44,8 +46,12 @@ export function vouchInput(payload: PaymentPayload, req: PaymentRequirements): V
   const vouch = payload.extensions?.[VOUCH_EXT] as VouchPayload | undefined;
   if (!requirement && !vouch) return null;
 
+  // The exact scheme settles Permit2 whenever that key is present, so a decoy authorization could pass the checks.
+  if ("permit2Authorization" in payload.payload) throw new Error("Vouch accepts EIP-3009 only, not Permit2");
   const auth = (payload.payload as Partial<ExactEIP3009Payload>).authorization;
   if (!auth) throw new Error("Vouch needs an EIP-3009 authorization");
+  if (!isAddressEqual(auth.to, req.payTo as Address)) throw new Error("authorization recipient differs from payTo");
+  if (BigInt(auth.value) !== BigInt(req.amount)) throw new Error("authorization amount differs from the price");
   return {
     payer: auth.from,
     to: auth.to,
@@ -57,6 +63,8 @@ export function vouchInput(payload: PaymentPayload, req: PaymentRequirements): V
 }
 
 export async function vouchCheck(i: VouchInput, reads: Reads, now = BigInt(Math.floor(Date.now() / 1000))) {
+  // Every later read comes from the payer's own code, so it must be a real AgentAccount first.
+  if (!(await reads.isFactoryAccount(i.payer))) return fail("IDENTITY_MISMATCH", "payer is not a Vouch AgentAccount");
   const code = await reads.check(i.payer, i.to, i.value, i.validBefore);
   if (code !== 0) return fail(reasonName(code), `account policy refused: ${reasonName(code)}`);
 

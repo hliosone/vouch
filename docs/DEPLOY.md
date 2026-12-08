@@ -5,7 +5,7 @@ Contracts are already on Arc Testnet; nothing on-chain is redeployed.
 
 | Service | Start command | Variables |
 |---|---|---|
-| facilitator | `npm run start -w @vouch/facilitator` | `FACILITATOR_PK`, `VOUCH_REGISTRY` |
+| facilitator | `npm run start -w @vouch/facilitator` | `FACILITATOR_PK`, `VOUCH_REGISTRY`, `AGENT_FACTORY` |
 | issuer | `npm run start -w @vouch/issuer` | `ISSUER_PK`, `VOUCH_REGISTRY`, `IDENTITY_MODE` (`mock` or `live`) |
 | merchant | `npm run start -w @vouch/merchant` | `MERCHANT_ADDRESS`, `FACILITATOR_URL` |
 | shopify | `npm run start -w @vouch/shopify` | `MERCHANT_ADDRESS`, `FACILITATOR_URL`, `SHOPIFY_SHOP`, `SHOPIFY_ADMIN_TOKEN` |

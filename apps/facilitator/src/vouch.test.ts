@@ -24,6 +24,7 @@ type World = {
   metadata: Hex;
   attestation: Attestation;
   delegated: Hex[];
+  fromFactory: boolean;
 };
 
 function world(patch: Partial<World> = {}): World {
@@ -35,12 +36,14 @@ function world(patch: Partial<World> = {}): World {
     metadata: encodeAbiParameters([{ type: "address" }], [ACCOUNT]),
     attestation: { root: tree.root, expiresAt: NOW + 3600n, revoked: false },
     delegated: [tree.leaves.over18],
+    fromFactory: true,
     ...patch,
   };
 }
 
 function fakeReads(w: World): Reads {
   return {
+    isFactoryAccount: async () => w.fromFactory,
     check: async () => w.checkCode,
     owner: async () => w.owner,
     agentId: async () => w.accountAgentId,
@@ -72,6 +75,10 @@ const reasonOf = async (w: Partial<World>, i: Partial<VouchInput> = {}) => {
 describe("vouchCheck", () => {
   it("passes a delegated, attested, identified agent", async () => {
     expect(await run({})).toEqual({ ok: true });
+  });
+
+  it("refuses a payer that the factory did not deploy, even with a matching identity", async () => {
+    expect(await reasonOf({ fromFactory: false })).toBe("IDENTITY_MISMATCH");
   });
 
   it("passes with no required attributes", async () => {
@@ -160,6 +167,16 @@ describe("vouchInput", () => {
       required: { over18: "true" },
       vouch,
     });
+  });
+
+  it("refuses a Permit2 payload next to a decoy EIP-3009 authorization", () => {
+    const decoy = { x402Version: 2, payload: { authorization, signature: "0x", permit2Authorization: { from: OTHER } }, extensions: { vouch } } as unknown as PaymentPayload;
+    expect(() => vouchInput(decoy, req({ vouch: { requiredAttributes: {} } }))).toThrow(/Permit2/);
+  });
+
+  it("refuses an authorization whose recipient or amount differs from the requirements", () => {
+    expect(() => vouchInput(pay({ vouch }), { ...req({}), payTo: OTHER })).toThrow(/recipient/);
+    expect(() => vouchInput(pay({ vouch }), { ...req({}), amount: "20000000" })).toThrow(/amount/);
   });
 
   it("runs the checks when only the payload carries vouch", () => {
