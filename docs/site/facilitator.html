@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vouch · Les contrôles du facilitator</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Montserrat:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><button id="menu" type="button" aria-label="Ouvrir le menu">Menu</button><b>Vouch</b><span>Les contrôles du facilitator</span></div>
+<div class="layout">
+<aside class="side" aria-label="Navigation"><a class="brand" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 A 9 9 0 0 1 21 17" stroke="#1f5bff" stroke-width="1.8"/><path d="M7.5 15.5 L 10.8 18.8 L 16.8 11.6" stroke="currentColor" stroke-width="2.2"/></svg><span><b>Vouch</b><span>Documentation interne</span></span></a><nav aria-label="Pages"><ol><li><a href="index.html">Vue d’ensemble</a></li><li><a href="contrats.html">Les contrats</a></li><li><a href="identite.html">Identité et vie privée</a></li><li><a href="paiement.html">Le paiement x402</a></li><li><a href="facilitator.html" aria-current=page>Les contrôles du facilitator</a></li><li><a href="dashboard.html">Le dashboard, clic par clic</a></li><li><a href="shopify.html">Shopify</a></li><li><a href="preuves.html">Preuves live</a></li><li><a href="demo.html">Anti-sèche démo</a></li></ol></nav><div class="foot">Arc Testnet uniquement. Chaque nom de fonction, d’event et d’adresse vient du code du dépôt.</div></aside>
+<main class="main" id="top">
+<div class="kicker">Les contrôles du facilitator</div>
+<h1>Le facilitator: contrôler avant de régler</h1>
+<p class="lede">Le facilitator est un fork de <code>x402-foundation/x402</code>, exemple <code>examples/typescript/facilitator/basic</code> (Apache-2.0). Le schéma <code>exact</code> reste standard. Vouch ajoute un seul hook, <code>vouchGate</code>, branché avant la vérification et avant le règlement.</p>
+
+<h2 id="fork">Ce qui change par rapport au fork</h2>
+<ul class="tight">
+<li>EVM <code>exact</code> seulement, sur Arc Testnet (<code>facilitator.register(ARC.network, new ExactEvmScheme(evmSigner, { eip6492AllowedFactories: [] }))</code>).</li>
+<li>Les contrôles Vouch dans <code>onBeforeVerify</code> et <code>onBeforeSettle</code>.</li>
+<li>Un journal d’activité (<code>activity.ts</code>), exposé par <code>GET /activity</code>.</li>
+<li>CORS ouvert pour le dashboard, et <code>GET /health</code>.</li>
+<li>La clé <code>FACILITATOR_PK</code> sert à soumettre les transactions et à payer le gas. <code>VOUCH_REGISTRY</code>, <code>AGENT_FACTORY</code>, <code>AGENT_FACTORY_V2</code> viennent de l’environnement.</li>
+</ul>
+
+<h2 id="hooks">Les hooks</h2>
+<div class="src">apps/facilitator/src/index.ts</div>
+<pre><code><span class="k">async function</span> vouchGate(ctx: Ctx) {
+  <span class="k">try</span> {
+    <span class="k">const</span> input = vouchInput(ctx.paymentPayload, ctx.requirements);
+    <span class="k">if</span> (!input) <span class="k">return</span>;                         <span class="c">// personne ne parle Vouch: x402 normal</span>
+    <span class="k">const</span> result = <span class="k">await</span> vouchCheck(input, reads);
+    <span class="k">if</span> (result.ok) <span class="k">return</span>;                     <span class="c">// on laisse le schéma exact continuer</span>
+    reason = <span class="g">`vouch:${result.reason}`</span>; message = result.message;
+  } <span class="k">catch</span> (error) {
+    reason = <span class="g">"vouch:UNKNOWN"</span>;                    <span class="c">// une exception, par exemple Permit2</span>
+    message = error.shortMessage ?? String(error);
+  }
+  record(ctx, <span class="g">"refused"</span>, { reason });
+  <span class="k">return</span> { abort: <span class="k">true</span>, reason, message };
+}
+
+<span class="k">const</span> facilitator = <span class="k">new</span> x402Facilitator()
+  .onBeforeVerify(vouchGate)
+  .onAfterVerify(...)     <span class="c">// refused si result.isValid est false</span>
+  .onVerifyFailure(...)   <span class="c">// refused avec shortError</span>
+  .onBeforeSettle(vouchGate)
+  .onAfterSettle(...)     <span class="c">// paid avec tx, ou refused avec errorReason</span>
+  .onSettleFailure(...);  <span class="c">// refused avec shortError</span></code></pre>
+<p>Un <code>abort</code> dans un hook <i>before</i> court-circuite tout: <code>verify()</code> renvoie <code>{ isValid: false, invalidReason: reason, invalidMessage }</code> et <code>settle()</code> renvoie <code>{ success: false, errorReason, transaction: "" }</code>. Le schéma exact n’est pas appelé. Aucune transaction n’est envoyée.</p>
+
+<h2 id="ordre">L’ordre exact des contrôles</h2>
+<p>Choisissez un scénario: le paiement passe les portes dans l’ordre de <code>vouch.ts</code>, puis le schéma x402 standard, puis USDC. Il s’arrête à la première qui dit non.</p>
+<div class="seg" id="gateseg" role="group" aria-label="Scénario"></div>
+<div class="gates" id="gates"></div>
+<div class="verdict" id="gateverdict" aria-live="polite"></div>
+
+<h3>Le détail, porte par porte</h3>
+<ol class="steps">
+<li><b>vouchInput: la forme du paiement.</b> Renvoie <code>null</code> si ni <code>req.extra.vouch</code> ni <code>payload.extensions.vouch</code>: paiement x402 ordinaire, inchangé. Sinon lève une erreur (donc <span class="reason">vouch:UNKNOWN</span>) si:
+<ul class="tight"><li><code>permit2Authorization</code> est présent: <i>Vouch accepts EIP-3009 only, not Permit2</i>. Le schéma exact règle en Permit2 dès que cette clé existe: une autorisation EIP-3009 leurre pourrait passer les contrôles pendant qu’un Permit2 serait réglé.</li><li>pas d’<code>authorization</code>: <i>Vouch needs an EIP-3009 authorization</i>.</li><li><code>auth.to != req.payTo</code>: <i>authorization recipient differs from payTo</i>.</li><li><code>auth.value != req.amount</code>: <i>authorization amount differs from the price</i>.</li></ul>
+Les exigences lues sont <code>req.extra.vouch.requiredAttributes</code>, celles du marchand.</li>
+<li><b>isFactoryAccount(payer).</b> Toutes les lectures suivantes viennent du code du payeur. Un faux contrat pourrait répondre <code>OK</code> à <code>check()</code>. Donc le payeur doit être une adresse CREATE d’une factory Vouch. Sinon <span class="reason">IDENTITY_MISMATCH</span> <i>payer is not a Vouch AgentAccount</i>.</li>
+<li><b>account.check(to, value, validBefore).</b> Si le code n’est pas 0, son nom devient la raison: <span class="reason">REVOKED</span>, <span class="reason">EXPIRED</span>, <span class="reason">PAYEE_NOT_ALLOWED</span>, <span class="reason">OVER_PER_TX_CAP</span>, <span class="reason">OVER_BUDGET</span>. Message: <i>account policy refused: &lt;RAISON&gt;</i>.</li>
+<li><b>checkIdentity.</b> Avec <code>owner = account.owner()</code>, tout échec donne <span class="reason">IDENTITY_MISMATCH</span>:
+<ul class="tight"><li><code>agentId</code> absent ou pas en chiffres: <i>missing or invalid agentId</i></li><li><code>ownerOf(agentId) != owner</code> (ou revert pour un id inconnu): <i>agent NFT not owned by account owner</i></li><li><code>getMetadata(agentId, "vouch.account")</code> ne décode pas vers le payeur: <i>agent metadata points elsewhere</i></li><li><code>account.agentId() != agentId</code>: <i>account bound to another agentId</i></li></ul></li>
+<li><b>attestationOf(owner).</b> <span class="reason">NOT_ATTESTED</span> si la racine est nulle (<i>owner has no attestation</i>), révoquée (<i>owner attestation revoked</i>) ou expirée (<i>owner attestation expired</i>).</li>
+<li><b>Attributs requis.</b> Pour chaque <code>[key, value]</code> exigé, <span class="reason">MISSING_ATTRIBUTE</span> si:
+<ul class="tight"><li>aucune disclosure avec cette clé et cette valeur: <i>no disclosure for over18=true</i></li><li>la preuve ne remonte pas à la racine: <i>bad proof for over18</i></li><li><code>delegated(leafHash(owner, d))</code> est false: <i>over18 not delegated</i></li></ul></li>
+<li><b>Schéma exact x402 (inchangé).</b> <code>isValidSignature</code> en lecture, destinataire, délais, montant, simulation (en verify). Une mauvaise clé d’agent échoue ici: <code>invalid_exact_evm_signature</code>. Les hooks Vouch ne vérifient pas la signature: c’est le rôle du contrat.</li>
+<li><b>USDC on-chain (settle).</b> <code>transferWithAuthorization</code> rappelle <code>isValidSignature</code>, donc <code>check()</code>, dans le bloc même.</li>
+</ol>
+
+<h2 id="codes">Tous les codes de refus</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Code</th><th>Nom</th><th>Origine</th><th>Quand</th></tr></thead><tbody>
+<tr><td data-l="Code" class="n">0</td><td data-l="Nom"><span class="reason okc">OK</span></td><td data-l="Origine"><code>check()</code></td><td data-l="Quand">tout est dans la policy</td></tr>
+<tr><td data-l="Code" class="n">1</td><td data-l="Nom"><span class="reason">REVOKED</span></td><td data-l="Origine"><code>check()</code></td><td data-l="Quand">l’humain a cliqué Revoke (<code>setRevoked(true)</code>)</td></tr>
+<tr><td data-l="Code" class="n">2</td><td data-l="Nom"><span class="reason">EXPIRED</span></td><td data-l="Origine"><code>check()</code></td><td data-l="Quand">policy expirée, ou <code>validBefore</code> après l’expiration</td></tr>
+<tr><td data-l="Code" class="n">3</td><td data-l="Nom"><span class="reason">PAYEE_NOT_ALLOWED</span></td><td data-l="Origine"><code>check()</code></td><td data-l="Quand">marchand absent de la liste</td></tr>
+<tr><td data-l="Code" class="n">4</td><td data-l="Nom"><span class="reason">OVER_PER_TX_CAP</span></td><td data-l="Origine"><code>check()</code></td><td data-l="Quand">montant au-dessus du plafond par paiement</td></tr>
+<tr><td data-l="Code" class="n">5</td><td data-l="Nom"><span class="reason">OVER_BUDGET</span></td><td data-l="Origine"><code>check()</code></td><td data-l="Quand"><code>spent() + value &gt; budget</code></td></tr>
+<tr><td data-l="Code" class="n">6</td><td data-l="Nom"><span class="reason">BAD_SIGNER</span></td><td data-l="Origine">réservé dans <code>@vouch/core</code></td><td data-l="Quand">jamais renvoyé: une mauvaise clé donne <code>0xffffffff</code> dans <code>isValidSignature</code>, et x402 répond <code>invalid_exact_evm_signature</code></td></tr>
+<tr><td data-l="Code" class="n">10</td><td data-l="Nom"><span class="reason">NOT_ATTESTED</span></td><td data-l="Origine">facilitator</td><td data-l="Quand">pas d’attestation valide pour l’owner</td></tr>
+<tr><td data-l="Code" class="n">11</td><td data-l="Nom"><span class="reason">MISSING_ATTRIBUTE</span></td><td data-l="Origine">facilitator</td><td data-l="Quand">attribut exigé absent, faux ou non délégué</td></tr>
+<tr><td data-l="Code" class="n">12</td><td data-l="Nom"><span class="reason">IDENTITY_MISMATCH</span></td><td data-l="Origine">facilitator</td><td data-l="Quand">compte hors factory, ou boucle ERC-8004 cassée</td></tr>
+<tr><td data-l="Code" class="n">n/a</td><td data-l="Nom"><span class="reason">UNKNOWN</span></td><td data-l="Origine">facilitator</td><td data-l="Quand">exception: Permit2, mauvais destinataire ou montant, RPC en panne, variable manquante</td></tr>
+</tbody></table></div>
+<p>Les codes 0 à 9 viennent de <code>AgentAccount.check()</code>; 10 et plus sont des contrôles du facilitator. Sur le fil, la raison est préfixée: <code>vouch:OVER_PER_TX_CAP</code>.</p>
+
+<h2 id="factory-check">Reconnaître un vrai AgentAccount</h2>
+<div class="src">apps/facilitator/src/reads.ts · factoryAccounts()</div>
+<pre><code><span class="c">// Les comptes d’une factory sont ses adresses CREATE: nonces 1 à (nonce actuel - 1).</span>
+<span class="k">for</span> (<span class="k">const</span> factory <span class="k">of</span> factories) {
+  <span class="k">const</span> nonce = <span class="k">await</span> client.getTransactionCount({ address: factory });
+  <span class="k">for</span> (<span class="k">let</span> n = 1; n &lt; nonce; n++) {
+    <span class="k">const</span> a = getContractAddress({ from: factory, nonce: BigInt(n) });
+    known.add(a.toLowerCase());
+    <span class="k">if</span> (isAddressEqual(a, account)) <span class="k">return true</span>;
+  }
+}</code></pre>
+<p>Un contrat commence avec le nonce 1 et chaque <code>new</code> l’incrémente. Les adresses trouvées sont mises en cache. Ainsi le code du payeur est forcément celui de <code>AgentAccount</code> ou <code>AgentAccountV2</code>, et ses réponses à <code>check()</code>, <code>owner()</code>, <code>agentId()</code>, <code>delegated()</code> sont fiables.</p>
+
+<h2 id="bypass">Pourquoi même un contournement direct de l’USDC échoue</h2>
+<p>Scène 7 de la démo. L’agent est révoqué. Il signe quand même une autorisation et l’envoie <b>directement au contrat USDC</b>, sans aucun service Vouch (<code>apps/agent/src/bypass.ts</code>).</p>
+<div data-seq="bypass"></div>
+<ul class="tight">
+<li>USDC ne connaît pas Vouch. Il voit que <code>from</code> est un contrat et lui pose la question ERC-1271.</li>
+<li>Le compte relance <code>check()</code> dans le bloc: <code>REVOKED</code>, donc <code>0xffffffff</code>, donc <code>FiatTokenV2: invalid signature</code>.</li>
+<li>Même chose pour un montant trop haut, un marchand hors liste, un budget épuisé ou une policy expirée.</li>
+<li>Même chose si le facilitator est malveillant: il ne peut soumettre que des autorisations que le compte accepte.</li>
+</ul>
+<div class="callout ko"><b>Ce que le contournement ne vérifie pas</b>Les attributs du marchand et l’identité ERC-8004. Un transfert direct dans la policy passerait. Mais ce serait un simple don au marchand, pas un achat: aucun marchand ne livre sans <code>/settle</code> de son facilitator. C’est la limite acceptée dans la note d’audit de <code>contracts/README.md</code>.</div>
+
+<h2 id="activity">Le journal d’activité</h2>
+<div class="src">apps/facilitator/src/activity.ts</div>
+<pre><code>{ time, payer, payTo, amount, outcome: <span class="g">"paid"</span> | <span class="g">"refused"</span>, reason?, tx?, resource? }</code></pre>
+<ul class="tight">
+<li>Ajouté en tête par <code>record()</code>, 200 lignes au plus, sauvé dans <code>ACTIVITY_FILE</code> (défaut <code>.vouch/activity.json</code>).</li>
+<li><code>/verify</code> est public: <code>payTo</code> et <code>amount</code> ne sont gardés que s’ils sont bien formés.</li>
+<li>Sur Railway le disque est éphémère: le journal repart vide après un redéploiement sans volume.</li>
+<li>Le dashboard l’interroge toutes les 3 s (<code>GET /activity</code>).</li>
+</ul>
+
+<h2 id="endpoints">Routes</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Route</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Route"><code>POST /verify</code></td><td data-l="Rôle"><code>{ paymentPayload, paymentRequirements }</code>; 400 si l’un manque ou si <code>payload</code> n’a ni <code>authorization</code> ni <code>permit2Authorization</code>; <code>unsupported_scheme</code> hors exact Arc</td></tr>
+<tr><td data-l="Route"><code>POST /settle</code></td><td data-l="Rôle">Même corps, règle on-chain</td></tr>
+<tr><td data-l="Route"><code>GET /supported</code></td><td data-l="Rôle">Schémas et réseaux pris en charge (lu par les marchands au démarrage)</td></tr>
+<tr><td data-l="Route"><code>GET /activity</code></td><td data-l="Rôle">Journal, le plus récent d’abord</td></tr>
+<tr><td data-l="Route"><code>GET /health</code></td><td data-l="Rôle"><code>{ ok: true, network: "eip155:5042002", signer }</code></td></tr>
+</tbody></table></div>
+
+<nav class="pager" aria-label="Pages voisines"><a href="paiement.html"><span>Précédent</span>Le paiement x402</a><a class="next" href="dashboard.html"><span>Suivant</span>Le dashboard, clic par clic</a></nav>
+</main>
+</div>
+<script src="site.js"></script><script src="flows.js"></script><script src="widgets.js"></script>
+</body>
+</html>

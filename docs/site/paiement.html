@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vouch · Le paiement x402</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Montserrat:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><button id="menu" type="button" aria-label="Ouvrir le menu">Menu</button><b>Vouch</b><span>Le paiement x402</span></div>
+<div class="layout">
+<aside class="side" aria-label="Navigation"><a class="brand" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 A 9 9 0 0 1 21 17" stroke="#1f5bff" stroke-width="1.8"/><path d="M7.5 15.5 L 10.8 18.8 L 16.8 11.6" stroke="currentColor" stroke-width="2.2"/></svg><span><b>Vouch</b><span>Documentation interne</span></span></a><nav aria-label="Pages"><ol><li><a href="index.html">Vue d’ensemble</a></li><li><a href="contrats.html">Les contrats</a></li><li><a href="identite.html">Identité et vie privée</a></li><li><a href="paiement.html" aria-current=page>Le paiement x402</a></li><li><a href="facilitator.html">Les contrôles du facilitator</a></li><li><a href="dashboard.html">Le dashboard, clic par clic</a></li><li><a href="shopify.html">Shopify</a></li><li><a href="preuves.html">Preuves live</a></li><li><a href="demo.html">Anti-sèche démo</a></li></ol></nav><div class="foot">Arc Testnet uniquement. Chaque nom de fonction, d’event et d’adresse vient du code du dépôt.</div></aside>
+<main class="main" id="top">
+<div class="kicker">Le paiement x402</div>
+<h1>Un paiement x402, de la requête au bloc</h1>
+<p class="lede">Le flow est du x402 v2 standard, schéma <code>exact</code> sur <code>eip155:5042002</code>. Vouch ajoute trois choses: l’agent paie depuis un smart account, il joint des disclosures dans <code>extensions.vouch</code>, et le facilitator fait ses contrôles avant de vérifier et avant de régler.</p>
+
+<h2 id="resume">En six lignes</h2>
+<ol class="steps">
+<li><b>402.</b> L’agent appelle la ressource. Le marchand répond 402 avec <code>PAYMENT-REQUIRED</code>: prix, destinataire, et <code>accepts[].extra.vouch.requiredAttributes</code>.</li>
+<li><b>Signature.</b> La clé de l’agent signe un <code>TransferWithAuthorization</code> USDC avec <code>from = AgentAccount</code>, emballé par <code>wrapSignature</code>.</li>
+<li><b>Rejeu.</b> L’agent renvoie la requête avec <code>PAYMENT-SIGNATURE</code>, qui contient aussi <code>extensions.vouch = { agentId, disclosures }</code>.</li>
+<li><b>/verify.</b> Le facilitator fait les contrôles Vouch, puis la vérification x402 standard (ERC-1271 en lecture, simulation).</li>
+<li><b>/settle.</b> Il refait les contrôles Vouch, puis appelle <code>USDC.transferWithAuthorization(..., bytes signature)</code>. USDC appelle <code>isValidSignature</code> du compte, on-chain.</li>
+<li><b>200.</b> Le marchand renvoie la ressource et <code>PAYMENT-RESPONSE</code> avec le hash de la transaction.</li>
+</ol>
+
+<h2 id="sequence">Le diagramme de séquence</h2>
+<p>Trois scénarios réels de la démo. Lecture automatique, ou pas à pas avec <kbd>←</kbd> <kbd>→</kbd> après avoir cliqué dans le schéma.</p>
+<div data-seq="pay,refuse,nodeleg"></div>
+
+<h2 id="formats">Les données qui circulent</h2>
+<div class="tabs" data-tabs="fmt"><button data-tab="req">PAYMENT-REQUIRED</button><button data-tab="sig">PAYMENT-SIGNATURE</button><button data-tab="ver">/verify</button><button data-tab="set">/settle</button><button data-tab="res">PAYMENT-RESPONSE</button></div>
+<div class="tabpanel" data-panel="fmt:req">
+<p>En-tête de la réponse 402, en base64. Le JSON est aussi dans le corps. Construit par <code>paymentMiddleware(routes(payTo), server)</code> dans <code>apps/merchant/src/app.ts</code>.</p>
+<pre><code>{
+  "x402Version": 2,
+  "error": "...",
+  "resource": { "url": "http://localhost:4021/api/brief", "description": "Demo market brief", "mimeType": "application/json" },
+  "accepts": [{
+    "scheme": "exact",
+    "network": "eip155:5042002",
+    "amount": "5000000",                                   <span class="c">// 5 USDC, 6 décimales</span>
+    "asset": "0x3600000000000000000000000000000000000000",
+    "payTo": "0x7c9E8D9e5E1B191f5C63E64695001D742f379e34",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+      "name": "USDC", "version": "2",                      <span class="c">// domaine EIP-712, vient de price.extra</span>
+      <span class="h">"vouch": { "requiredAttributes": { "region": "EU" } }</span>   <span class="c">// fait foi</span>
+    }
+  }],
+  "extensions": { "vouch": { "requiredAttributes": { "region": "EU" } } }  <span class="c">// miroir, pour la découverte</span>
+}</code></pre>
+<p>Le serveur x402 fusionne <code>price.extra</code> (<code>name</code>, <code>version</code>) et l’<code>extra</code> de la route (<code>vouch</code>). Le facilitator a besoin des deux: le domaine pour le digest, <code>vouch</code> pour les contrôles.</p>
+</div>
+<div class="tabpanel" data-panel="fmt:sig">
+<p>En-tête de la requête rejouée, en base64. Fabriqué par <code>wrapFetchWithPayment</code>, <code>ExactEvmScheme(agentSigner(...))</code> et <code>vouchExtension(bundle)</code>.</p>
+<pre><code>{
+  "x402Version": 2,
+  "resource": { "url": "http://localhost:4021/api/brief", ... },
+  "accepted": { ...l’offre de accepts[] choisie... },
+  "payload": {
+    "authorization": {
+      "from": "0xB4A5FB192b3d1FEA0d8a8314fd259b1464e29Ba9",   <span class="c">// le AgentAccount, pas la clé</span>
+      "to": "0x7c9E8D9e5E1B191f5C63E64695001D742f379e34",
+      "value": "5000000",
+      "validAfter": "...", "validBefore": "&lt;maintenant + 300&gt;",
+      "nonce": "0x&lt;32 octets aléatoires&gt;"
+    },
+    "signature": "0x&lt;abi.encode(to, value, validAfter, validBefore, nonce, sig65)&gt;"
+  },
+  "extensions": {
+    <span class="h">"vouch": {
+      "agentId": "898443",
+      "disclosures": [{ "key": "region", "value": "EU", "salt": "0x...", "proof": ["0x..."] }]
+    }</span>
+  }
+}</code></pre>
+</div>
+<div class="tabpanel" data-panel="fmt:ver">
+<p>Le marchand appelle le facilitator avec <code>HTTPFacilitatorClient</code>. Il envoie <b>ses</b> exigences: c’est pourquoi <code>accepts[].extra.vouch</code> fait foi et pas ce que l’agent prétend.</p>
+<pre><code>POST http://localhost:4020/verify
+{ "paymentPayload": { ... }, "paymentRequirements": { ...accepts[0]... } }
+
+<span class="c">// accepté</span>
+{ "isValid": true, "payer": "0xB4A5...9Ba9" }
+
+<span class="c">// refusé par Vouch (abort du hook)</span>
+{ "isValid": false, "invalidReason": "vouch:OVER_PER_TX_CAP",
+  "invalidMessage": "account policy refused: OVER_PER_TX_CAP" }</code></pre>
+</div>
+<div class="tabpanel" data-panel="fmt:set">
+<pre><code>POST http://localhost:4020/settle
+{ "paymentPayload": { ... }, "paymentRequirements": { ... } }
+
+<span class="c">// réglé</span>
+{ "success": true, "transaction": "0xb977de1a...15a4f5", "network": "eip155:5042002", "payer": "0xB4A5...9Ba9" }
+
+<span class="c">// refusé par Vouch au second contrôle</span>
+{ "success": false, "errorReason": "vouch:REVOKED", "errorMessage": "account policy refused: REVOKED",
+  "transaction": "", "network": "eip155:5042002" }</code></pre>
+</div>
+<div class="tabpanel" data-panel="fmt:res">
+<p>En-tête de la réponse 200, encodé par x402. Il porte la réponse de <code>/settle</code>. <code>outcomeLines()</code> dans <code>apps/agent/src/outcome.ts</code> le lit pour afficher:</p>
+<pre><code>status: 200
+paid: yes
+tx: https://explorer.testnet.arc.io/tx/0xb977de1a42c14d27a84c5d882e0250f4f532bbf446f550fa818d69160715a4f5
+body: {"demo":true,"title":"EU market brief","body":"Demo content: rates steady, USDC volume up."}</code></pre>
+<p>En cas de refus: <code>paid: no</code> et <code>vouch reason: OVER_PER_TX_CAP</code> (regex <code>/vouch:([A-Z_]+)/</code> sur l’erreur).</p>
+</div>
+
+<h2 id="signature">Comment l’agent signe</h2>
+<div class="src">apps/agent/src/signer.ts</div>
+<pre><code><span class="k">export function</span> agentSigner(account: Address, agent: LocalAccount): ClientEvmSigner {
+  <span class="k">return</span> {
+    address: account,                                 <span class="c">// x402 voit le compte comme payeur</span>
+    <span class="k">async</span> signTypedData({ domain, primaryType, message }) {
+      <span class="c">// refuse tout sauf USDC TransferWithAuthorization</span>
+      <span class="k">const</span> sig = <span class="k">await</span> agent.signTypedData(transferTypedData(account, auth)); <span class="c">// from = account</span>
+      <span class="k">return</span> wrapSignature(auth, sig);
+    },
+  };
+}</code></pre>
+<ul class="tight">
+<li><b>Pourquoi <code>address = account</code>?</b> L’autorisation USDC est faite au nom du compte: c’est lui qui détient les fonds, et c’est lui que USDC interroge en ERC-1271.</li>
+<li><b>Pourquoi reconstruire avec <code>from = account</code>?</b> Pour que le digest signé soit exactement celui que <code>isValidSignature</code> recalcule avec <code>address(this)</code>.</li>
+<li><b>Pourquoi refuser autre chose?</b> Côté client, une ceinture en plus. La vraie barrière est on-chain: le compte n’accepte que le typehash <code>TransferWithAuthorization</code>.</li>
+<li><b>L’agent n’a pas de gas</b> et n’envoie aucune transaction. Le facilitator soumet et paie.</li>
+</ul>
+
+<h2 id="verify-settle">Verify contre settle</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Étape</th><th>/verify</th><th>/settle</th></tr></thead><tbody>
+<tr><td data-l="Étape">Hook Vouch</td><td data-l="/verify"><code>onBeforeVerify(vouchGate)</code></td><td data-l="/settle"><code>onBeforeSettle(vouchGate)</code>, mêmes contrôles</td></tr>
+<tr><td data-l="Étape">ERC-1271 en lecture</td><td data-l="/verify">oui, <code>verifyERC1271</code></td><td data-l="/settle">oui (verify interne sans simulation)</td></tr>
+<tr><td data-l="Étape">Délais et montant</td><td data-l="/verify"><code>validBefore</code> au moins 6 s dans le futur, <code>validAfter</code> passé, <code>value == amount</code></td><td data-l="/settle">idem</td></tr>
+<tr><td data-l="Étape">Simulation</td><td data-l="/verify">oui, de <code>transferWithAuthorization</code></td><td data-l="/settle">non (<code>simulateInSettle</code> par défaut false)</td></tr>
+<tr><td data-l="Étape">Transaction</td><td data-l="/verify">aucune</td><td data-l="/settle"><code>transferWithAuthorization(..., bytes)</code>, gas payé par le facilitator</td></tr>
+<tr><td data-l="Étape">Après</td><td data-l="/verify"><code>onAfterVerify</code>: log si invalide</td><td data-l="/settle"><code>onAfterSettle</code>: log <b>paid</b> avec le hash, ou <b>refused</b>; reçu vérifié (event <code>Transfer</code>)</td></tr>
+</tbody></table></div>
+<p>Pourquoi deux contrôles? Entre verify et settle, l’humain peut révoquer, retirer des fonds, ou un autre paiement peut consommer le budget. Le middleware Express exécute la route entre les deux et ne renvoie la réponse qu’après le règlement.</p>
+
+<h2 id="bytes">La variante bytes de transferWithAuthorization</h2>
+<div class="src">@x402/evm · executeTransferWithAuthorization()</div>
+<pre><code><span class="k">const</span> isECDSA = signatureLength === 130;           <span class="c">// 65 octets en hexadécimal</span>
+<span class="k">if</span> (isECDSA) signatureArgs = [v, r, s];
+<span class="k">else</span>         signatureArgs = [signature];           <span class="c">// notre signature de 320 octets</span>
+signer.writeContract({ address: USDC, functionName: <span class="g">"transferWithAuthorization"</span>,
+                       args: [from, to, value, validAfter, validBefore, nonce, ...signatureArgs] })</code></pre>
+<p>Le facilitator de référence n’a pas été modifié pour ça. Une signature qui ne fait pas 65 octets part automatiquement vers la variante <code>bytes</code> de USDC, qui gère ERC-1271. Aucune ERC-6492 n’est utilisée: <code>eip6492AllowedFactories: []</code>, car les comptes sont déployés avant de payer.</p>
+
+<h2 id="fichiers">Qui fait quoi dans le code</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Fichier</th><th>Rôle dans le paiement</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>apps/agent/src/pay.ts</code></td><td data-l="Rôle">Client x402: <code>x402Client().register(ARC.network, new ExactEvmScheme(agentSigner(...))).registerExtension(vouchExtension(bundle)).setSpendControls(false)</code></td></tr>
+<tr><td data-l="Fichier"><code>apps/agent/src/signer.ts</code></td><td data-l="Rôle">Signer x402 du compte: signe avec la clé, emballe la signature</td></tr>
+<tr><td data-l="Fichier"><code>apps/agent/src/extension.ts</code></td><td data-l="Rôle">Ajoute <code>{ agentId, disclosures }</code>, filtré sur les clés demandées</td></tr>
+<tr><td data-l="Fichier"><code>apps/agent/src/outcome.ts</code></td><td data-l="Rôle">Affiche statut, payé ou non, lien tx, raison Vouch</td></tr>
+<tr><td data-l="Fichier"><code>apps/merchant/src/app.ts</code></td><td data-l="Rôle">Routes payantes <code>GET /api/brief</code> (5) et <code>GET /api/report</code> (20), <code>region: "EU"</code> exigé</td></tr>
+<tr><td data-l="Fichier"><code>apps/facilitator/src/index.ts</code></td><td data-l="Rôle"><code>/verify</code>, <code>/settle</code>, <code>/supported</code>, <code>/activity</code>, <code>/health</code>; hooks</td></tr>
+<tr><td data-l="Fichier"><code>apps/facilitator/src/vouch.ts</code></td><td data-l="Rôle"><code>vouchInput</code>, <code>vouchCheck</code>, <code>checkIdentity</code></td></tr>
+<tr><td data-l="Fichier"><code>apps/facilitator/src/reads.ts</code></td><td data-l="Rôle">Lectures Arc: <code>isFactoryAccount</code>, <code>check</code>, <code>owner</code>, <code>attestationOf</code>, <code>ownerOf</code>, <code>getMetadata</code>...</td></tr>
+<tr><td data-l="Fichier"><code>packages/core/src/index.ts</code></td><td data-l="Rôle"><code>transferTypedData</code>, <code>wrapSignature</code>, <code>unwrapSignature</code>, <code>USDC_DOMAIN</code>, types <code>VouchRequirement</code> et <code>VouchPayload</code></td></tr>
+<tr><td data-l="Fichier"><code>contracts/src/AgentAccount.sol</code></td><td data-l="Rôle"><code>isValidSignature</code> et <code>check</code>, la barrière on-chain</td></tr>
+</tbody></table></div>
+
+<h2 id="cli">Les commandes de la démo</h2>
+<pre><code>npm run pay -w @vouch/agent -- http://localhost:4021/api/brief          <span class="c"># payé</span>
+npm run pay -w @vouch/agent -- http://localhost:4021/api/report         <span class="c"># OVER_PER_TX_CAP</span>
+npm run pay -w @vouch/agent -- "http://localhost:4023/x402/buy?variant=&lt;vin&gt;" --as AGENT_NODELEG  <span class="c"># MISSING_ATTRIBUTE</span>
+npm run setup -w @vouch/agent -- revoke AGENT                           <span class="c"># puis pay: REVOKED</span>
+npm run bypass -w @vouch/agent -- 1 --send                              <span class="c"># revert on-chain</span>
+npm run setup -w @vouch/agent -- restore AGENT
+npm run setup -w @vouch/agent -- topup AGENT 5
+PAUSE=1 scripts/demo.sh                                                <span class="c"># les 8 scènes, Entrée entre chaque</span></code></pre>
+<p class="small muted"><code>scripts/demo.sh</code> a besoin de <code>WINE_VARIANT</code> et <code>CARD_VARIANT</code> (ids de variantes, via <code>GET :4023/products</code>).</p>
+
+<nav class="pager" aria-label="Pages voisines"><a href="identite.html"><span>Précédent</span>Identité et vie privée</a><a class="next" href="facilitator.html"><span>Suivant</span>Les contrôles du facilitator</a></nav>
+</main>
+</div>
+<script src="site.js"></script><script src="flows.js"></script><script src="widgets.js"></script>
+</body>
+</html>

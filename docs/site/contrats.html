@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vouch · Les contrats</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Montserrat:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><button id="menu" type="button" aria-label="Ouvrir le menu">Menu</button><b>Vouch</b><span>Les contrats</span></div>
+<div class="layout">
+<aside class="side" aria-label="Navigation"><a class="brand" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 A 9 9 0 0 1 21 17" stroke="#1f5bff" stroke-width="1.8"/><path d="M7.5 15.5 L 10.8 18.8 L 16.8 11.6" stroke="currentColor" stroke-width="2.2"/></svg><span><b>Vouch</b><span>Documentation interne</span></span></a><nav aria-label="Pages"><ol><li><a href="index.html">Vue d’ensemble</a></li><li><a href="contrats.html" aria-current=page>Les contrats</a></li><li><a href="identite.html">Identité et vie privée</a></li><li><a href="paiement.html">Le paiement x402</a></li><li><a href="facilitator.html">Les contrôles du facilitator</a></li><li><a href="dashboard.html">Le dashboard, clic par clic</a></li><li><a href="shopify.html">Shopify</a></li><li><a href="preuves.html">Preuves live</a></li><li><a href="demo.html">Anti-sèche démo</a></li></ol></nav><div class="foot">Arc Testnet uniquement. Chaque nom de fonction, d’event et d’adresse vient du code du dépôt.</div></aside>
+<main class="main" id="top">
+<div class="kicker">Les contrats</div>
+<h1>Les contrats sur Arc</h1>
+<p class="lede">Cinq contrats Vouch, tous dans <code>contracts/src</code>, plus deux contrats déjà présents sur Arc: USDC et le registre ERC-8004. Ils ont été écrits, testés (94 tests Foundry au total), audités et déployés avec Arc Studio, depuis sa CLI.</p>
+
+<h2 id="adresses">Adresses déployées</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>Contrat</th><th>Adresse</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td data-l="Contrat"><b>VouchRegistry</b></td><td data-l="Adresse"><a class="tx" href="https://explorer.testnet.arc.io/address/0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac" target="_blank" rel="noreferrer">0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac</a></td><td data-l="Note">issuer immuable <a class="tx" href="https://explorer.testnet.arc.io/address/0x035EE1DF0549647F03D5De8094a676916CbC0DF5" target="_blank" rel="noreferrer" title="0x035EE1DF0549647F03D5De8094a676916CbC0DF5">0x035E...0DF5</a></td></tr>
+<tr><td data-l="Contrat"><b>AgentAccountFactory</b> (V1)</td><td data-l="Adresse"><a class="tx" href="https://explorer.testnet.arc.io/address/0x6a0cd6ded952d73f5026f4eb6cb2cfef6d8b944a" target="_blank" rel="noreferrer">0x6a0cd6ded952d73f5026f4eb6cb2cfef6d8b944a</a></td><td data-l="Note"><code>create()</code></td></tr>
+<tr><td data-l="Contrat"><b>AgentAccountFactoryV2</b></td><td data-l="Adresse"><a class="tx" href="https://explorer.testnet.arc.io/address/0x002ab49488807155eaf96ed1703a20f0b052b5d9" target="_blank" rel="noreferrer">0x002ab49488807155eaf96ed1703a20f0b052b5d9</a></td><td data-l="Note"><code>setup()</code> en une transaction</td></tr>
+<tr><td data-l="Contrat"><b>USDC</b> (FiatToken v2.2)</td><td data-l="Adresse"><a class="tx" href="https://explorer.testnet.arc.io/address/0x3600000000000000000000000000000000000000" target="_blank" rel="noreferrer">0x3600000000000000000000000000000000000000</a></td><td data-l="Note">domaine EIP-712 <code>USDC</code> / <code>2</code>, 6 décimales, aussi le gas</td></tr>
+<tr><td data-l="Contrat"><b>ERC-8004 IdentityRegistry</b></td><td data-l="Adresse"><a class="tx" href="https://explorer.testnet.arc.io/address/0x8004A818BFB912233c491871b3d84c89A494BD9e" target="_blank" rel="noreferrer">0x8004A818BFB912233c491871b3d84c89A494BD9e</a></td><td data-l="Note">v2.0.0, déjà sur Arc</td></tr>
+<tr><td data-l="Contrat">AgentAccount de AGENT</td><td data-l="Adresse"><a class="tx" href="https://explorer.testnet.arc.io/address/0xB4A5FB192b3d1FEA0d8a8314fd259b1464e29Ba9" target="_blank" rel="noreferrer">0xB4A5FB192b3d1FEA0d8a8314fd259b1464e29Ba9</a></td><td data-l="Note">agent #898443, over18 + region</td></tr>
+<tr><td data-l="Contrat">AgentAccount de AGENT_NODELEG</td><td data-l="Adresse"><a class="tx" href="https://explorer.testnet.arc.io/address/0x6d764fDD7d19a0E695F9565AfB82D544D1d0c6Dd" target="_blank" rel="noreferrer">0x6d764fDD7d19a0E695F9565AfB82D544D1d0c6Dd</a></td><td data-l="Note">agent #898444, region seulement</td></tr>
+<tr><td data-l="Contrat">AgentAccount du dashboard</td><td data-l="Adresse"><a class="tx" href="https://explorer.testnet.arc.io/address/0x9C9bc1D36d3C1787288299E234c45F8D4E85174B" target="_blank" rel="noreferrer">0x9C9bc1D36d3C1787288299E234c45F8D4E85174B</a></td><td data-l="Note">agent #898445</td></tr>
+</tbody></table></div>
+<p class="small muted">Rôles utiles à l’écran: marchand <a class="tx" href="https://explorer.testnet.arc.io/address/0x7c9E8D9e5E1B191f5C63E64695001D742f379e34" target="_blank" rel="noreferrer" title="0x7c9E8D9e5E1B191f5C63E64695001D742f379e34">0x7c9E...9e34</a>, facilitator (relayeur) <a class="tx" href="https://explorer.testnet.arc.io/address/0xebbBf6059C476aC65eC481AE5675EE9c7704BFf1" target="_blank" rel="noreferrer" title="0xebbBf6059C476aC65eC481AE5675EE9c7704BFf1">0xebbB...BFf1</a>, clé de l’agent AGENT <a class="tx" href="https://explorer.testnet.arc.io/address/0xB29294f330a4f8A768A541F2021bDE76E978a9a6" target="_blank" rel="noreferrer" title="0xB29294f330a4f8A768A541F2021bDE76E978a9a6">0xB292...a9a6</a>.</p>
+
+<h2 id="registry">VouchRegistry</h2>
+<p><b>À quoi il sert.</b> Garder, pour chaque humain, une seule racine de Merkle opaque, avec une date d’expiration et un drapeau de révocation. Il ne sait rien du contenu: ni âge, ni pays, ni nom.</p>
+<div class="grid2">
+<div>
+<h4>Variables d’état</h4>
+<div class="tw"><table><thead><tr><th>Variable</th><th>Type</th><th>Contenu</th></tr></thead><tbody>
+<tr><td><code>issuer</code></td><td><code>address immutable</code></td><td>la seule clé qui peut écrire, fixée au déploiement</td></tr>
+<tr><td><code>_attestations</code></td><td><code>mapping(address =&gt; Attestation)</code></td><td>humain vers <code>{ bytes32 root; uint64 expiresAt; bool revoked }</code></td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h4>Events et erreurs</h4>
+<ul class="tight"><li><code>Attested(address human, bytes32 root, uint64 expiresAt)</code></li><li><code>AttestationRevoked(address human)</code></li><li><code>NotIssuer()</code>, <code>ZeroIssuer()</code> (constructeur)</li></ul>
+</div>
+</div>
+<div class="tw"><table class="stack"><thead><tr><th>Fonction</th><th>Appelant</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Fonction"><code>attest(human, root, expiresAt)</code></td><td data-l="Appelant">issuer seulement</td><td data-l="Effet">Écrase l’attestation, remet <code>revoked</code> à false. Event <code>Attested</code>.</td></tr>
+<tr><td data-l="Fonction"><code>revoke(human)</code></td><td data-l="Appelant">issuer seulement</td><td data-l="Effet"><code>revoked = true</code>. Event <code>AttestationRevoked</code>. Pas utilisé dans la démo.</td></tr>
+<tr><td data-l="Fonction"><code>attestationOf(human)</code></td><td data-l="Appelant">tout le monde (view)</td><td data-l="Effet">Renvoie <code>(root, expiresAt, revoked)</code>. Lu par le facilitator et le dashboard.</td></tr>
+<tr><td data-l="Fonction"><code>issuer()</code></td><td data-l="Appelant">tout le monde (view)</td><td data-l="Effet">L’adresse de l’issuer.</td></tr>
+</tbody></table></div>
+<div class="callout info"><b>Une racine par humain</b>Un nouvel <code>attest</code> écrase l’ancien. Les disclosures et feuilles de l’ancienne racine ne prouvent plus rien. C’est pour ça que le dashboard affiche <b>Outdated</b> et propose <b>Delegate again</b> après une nouvelle vérification.</div>
+
+<h2 id="account">AgentAccount</h2>
+<p><b>À quoi il sert.</b> C’est le compte de l’agent. Il détient les USDC. Son <code>owner</code> est l’humain (immuable). Son <code>signer</code> est la clé de l’agent. Il implémente ERC-1271: USDC lui demande si une signature est valide, et il ne dit oui que dans la policy.</p>
+<pre><code>struct Policy { uint256 perTxCap; uint256 budget; uint64 expiresAt; address[] payees; }</code></pre>
+<h4>Ce qu’il stocke exactement</h4>
+<div class="tw"><table class="stack"><thead><tr><th>Variable</th><th>Type</th><th>Visibilité</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Variable"><code>owner</code></td><td data-l="Type"><code>address immutable</code></td><td data-l="Visibilité">public</td><td data-l="Contenu">l’humain, <code>msg.sender</code> de la factory. Ne change jamais.</td></tr>
+<tr><td data-l="Variable"><code>usdc</code></td><td data-l="Type"><code>address immutable</code></td><td data-l="Visibilité">public</td><td data-l="Contenu"><code>0x3600...0000</code></td></tr>
+<tr><td data-l="Variable"><code>signer</code></td><td data-l="Type"><code>address</code></td><td data-l="Visibilité">public</td><td data-l="Contenu">la clé de l’agent. Jamais zéro (<code>ZeroSigner</code>).</td></tr>
+<tr><td data-l="Variable"><code>revoked</code></td><td data-l="Type"><code>bool</code></td><td data-l="Visibilité">public</td><td data-l="Contenu">interrupteur du bouton Revoke</td></tr>
+<tr><td data-l="Variable"><code>funded</code></td><td data-l="Type"><code>uint256</code></td><td data-l="Visibilité">public</td><td data-l="Contenu">dépôts nets du propriétaire (base du budget)</td></tr>
+<tr><td data-l="Variable"><code>agentId</code></td><td data-l="Type"><code>uint256</code></td><td data-l="Visibilité">public</td><td data-l="Contenu">l’id ERC-8004 lié. 0 tant que non enregistré (V1).</td></tr>
+<tr><td data-l="Variable"><code>delegated</code></td><td data-l="Type"><code>mapping(bytes32 =&gt; bool)</code></td><td data-l="Visibilité">public</td><td data-l="Contenu">les hash des feuilles d’attributs délégués. Rien de lisible.</td></tr>
+<tr><td data-l="Variable"><code>_policy</code></td><td data-l="Type"><code>Policy</code></td><td data-l="Visibilité">private, lue par <code>policy()</code></td><td data-l="Contenu">plafond, budget, expiration, liste des payees</td></tr>
+<tr><td data-l="Variable"><code>_payees</code></td><td data-l="Type"><code>mapping(address =&gt; bool)</code></td><td data-l="Visibilité">private</td><td data-l="Contenu">la même liste en mapping, pour un test en O(1) dans <code>check()</code></td></tr>
+</tbody></table></div>
+<p class="small muted">Constantes: <code>OK = 0</code>, <code>REVOKED = 1</code>, <code>EXPIRED = 2</code>, <code>PAYEE_NOT_ALLOWED = 3</code>, <code>OVER_PER_TX_CAP = 4</code>, <code>OVER_BUDGET = 5</code>, et <code>TRANSFER_WITH_AUTHORIZATION_TYPEHASH = keccak256("TransferWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)")</code>.</p>
+
+<h4>Qui peut appeler quoi</h4>
+<div class="tw"><table class="stack"><thead><tr><th>Fonction</th><th>Appelant</th><th>Effet</th><th>Event</th></tr></thead><tbody>
+<tr><td data-l="Fonction"><code>setPolicy(Policy p)</code></td><td data-l="Appelant">owner</td><td data-l="Effet">Remplace toute la policy. <code>_setPolicy</code> efface d’abord l’ancien mapping <code>_payees</code>, puis remplit le nouveau.</td><td data-l="Event"><code>PolicySet(p)</code></td></tr>
+<tr><td data-l="Fonction"><code>setSigner(address)</code></td><td data-l="Appelant">owner</td><td data-l="Effet">Change la clé de l’agent (rotation). Refuse zéro.</td><td data-l="Event"><code>SignerSet</code></td></tr>
+<tr><td data-l="Fonction"><code>setDelegated(bytes32 leaf, bool on)</code></td><td data-l="Appelant">owner</td><td data-l="Effet">Donne ou reprend un attribut.</td><td data-l="Event"><code>DelegatedSet</code></td></tr>
+<tr><td data-l="Fonction"><code>setAgentId(uint256)</code></td><td data-l="Appelant">owner</td><td data-l="Effet">Lie le compte à son identité ERC-8004 (flow V1).</td><td data-l="Event"><code>AgentIdSet</code></td></tr>
+<tr><td data-l="Fonction"><code>setRevoked(bool on)</code></td><td data-l="Appelant">owner</td><td data-l="Effet">Coupe ou rétablit l’agent.</td><td data-l="Event"><code>RevokedSet</code></td></tr>
+<tr><td data-l="Fonction"><code>fund(uint256 amount)</code></td><td data-l="Appelant">owner</td><td data-l="Effet"><code>USDC.transferFrom(owner, this, amount)</code> puis <code>funded += amount</code>. Il faut un <code>approve</code> avant.</td><td data-l="Event"><code>Funded</code></td></tr>
+<tr><td data-l="Fonction"><code>withdraw(uint256 amount)</code></td><td data-l="Appelant">owner</td><td data-l="Effet"><code>funded -= min(amount, funded)</code> puis USDC vers l’owner.</td><td data-l="Event"><code>Withdrawn</code></td></tr>
+<tr><td data-l="Fonction"><code>check(to, value, validBefore)</code></td><td data-l="Appelant">tout le monde (view)</td><td data-l="Effet">Code de raison, ne revert jamais.</td><td data-l="Event">aucun</td></tr>
+<tr><td data-l="Fonction"><code>spent()</code></td><td data-l="Appelant">tout le monde (view)</td><td data-l="Effet">Dépensé net.</td><td data-l="Event">aucun</td></tr>
+<tr><td data-l="Fonction"><code>isValidSignature(hash, sig)</code></td><td data-l="Appelant">USDC (on-chain), facilitator (lecture)</td><td data-l="Effet"><code>0x1626ba7e</code> ou <code>0xffffffff</code>, ne revert jamais.</td><td data-l="Event">aucun</td></tr>
+<tr><td data-l="Fonction"><code>policy()</code>, <code>owner()</code>, <code>signer()</code>, <code>revoked()</code>, <code>funded()</code>, <code>agentId()</code>, <code>delegated(leaf)</code></td><td data-l="Appelant">tout le monde (view)</td><td data-l="Effet">Lectures du dashboard et du facilitator.</td><td data-l="Event">aucun</td></tr>
+</tbody></table></div>
+<div class="callout chain"><b>Ce que l’agent ne peut pas faire</b>La clé de l’agent n’est owner de rien. Elle ne peut appeler aucune fonction d’écriture du compte. Elle ne peut que produire des signatures, et ces signatures ne valent que dans la policy.</div>
+
+<h2 id="check">check() et l’ordre des raisons</h2>
+<div class="src">contracts/src/AgentAccount.sol</div>
+<pre><code><span class="k">function</span> check(address to, uint256 value, uint256 validBefore) <span class="k">public view returns</span> (uint8) {
+    <span class="k">if</span> (revoked) <span class="k">return</span> REVOKED;                                                        <span class="c">// 1</span>
+    <span class="k">if</span> (block.timestamp &gt; _policy.expiresAt || validBefore &gt; _policy.expiresAt) <span class="k">return</span> EXPIRED; <span class="c">// 2</span>
+    <span class="k">if</span> (!_payees[to]) <span class="k">return</span> PAYEE_NOT_ALLOWED;                                          <span class="c">// 3</span>
+    <span class="k">if</span> (value &gt; _policy.perTxCap) <span class="k">return</span> OVER_PER_TX_CAP;                                 <span class="c">// 4</span>
+    <span class="k">if</span> (value &gt; _policy.budget || spent() &gt; _policy.budget - value) <span class="k">return</span> OVER_BUDGET;    <span class="c">// 5</span>
+    <span class="k">return</span> OK;                                                                          <span class="c">// 0</span>
+}</code></pre>
+<ol class="steps">
+<li><b>REVOKED (1) en premier.</b> Un agent coupé est coupé, quoi qu’il demande. C’est la raison affichée après le bouton Revoke.</li>
+<li><b>EXPIRED (2).</b> Deux cas: la policy a expiré, ou l’autorisation resterait valable après l’expiration (<code>validBefore &gt; expiresAt</code>). Une autorisation x402 dure 300 s par défaut: dans les 5 dernières minutes de la policy, les paiements sont donc refusés.</li>
+<li><b>PAYEE_NOT_ALLOWED (3).</b> Le destinataire doit être dans la liste. Une liste vide n’autorise personne. Le dashboard l’écrit en rouge: <i>No merchant: the agent cannot pay anyone.</i></li>
+<li><b>OVER_PER_TX_CAP (4).</b> Plafond d’un seul paiement. Démo: 10 USDC, donc le rapport à 20 USDC est refusé.</li>
+<li><b>OVER_BUDGET (5).</b> La forme <code>value &gt; budget || spent() &gt; budget - value</code> est la même chose que <code>spent() + value &gt; budget</code>, sans risque de dépassement arithmétique.</li>
+</ol>
+<p><code>check()</code> ne revert jamais: il renvoie un code. Le facilitator le lit pour donner la raison exacte, et <code>isValidSignature</code> le rappelle on-chain au moment du transfert.</p>
+
+<h2 id="spent">spent() et le budget net</h2>
+<pre><code><span class="k">function</span> spent() <span class="k">public view returns</span> (uint256) {
+    uint256 balance = IERC20(usdc).balanceOf(address(this));
+    <span class="k">return</span> funded &gt; balance ? funded - balance : 0;
+}</code></pre>
+<p><b>Pourquoi pas un compteur?</b> <code>isValidSignature</code> est une fonction <code>view</code>: elle ne peut rien écrire. Le compte ne peut donc pas incrémenter un compteur à chaque paiement. Il déduit la dépense: ce que le propriétaire a mis (<code>funded</code>) moins ce qui reste (le solde USDC).</p>
+<p>Le budget plafonne donc <b>ce que le propriétaire peut perdre</b>. Essayez:</p>
+<div class="card flat" id="budget">
+  <div class="sim">
+    <div><span>funded</span><b data-v="funded">0</b></div>
+    <div><span>solde USDC</span><b data-v="balance">0</b></div>
+    <div><span>spent()</span><b data-v="spent">0</b></div>
+    <div><span>marge sur 30</span><b data-v="left">30</b></div>
+  </div>
+  <div class="bar" aria-hidden="true"><i></i></div>
+  <div class="seg">
+    <button type="button" data-a="fund">fund(10)</button>
+    <button type="button" data-a="pay">Paiement de 5</button>
+    <button type="button" data-a="withdraw">withdraw(3)</button>
+    <button type="button" data-a="gift">Un tiers envoie 5</button>
+    <button type="button" data-a="reset">Remise à zéro</button>
+  </div>
+  <div class="simlog" aria-live="polite"></div>
+</div>
+<div class="callout info"><b>Limite connue, écrite dans SPEC.md</b>Des USDC envoyés au compte hors de <code>fund</code> augmentent la marge. Ce n’est jamais l’argent du propriétaire qui part en plus: c’est celui du tiers. Le dashboard affiche <b>Spent ... of ... budget</b> à partir de <code>spent()</code>.</div>
+
+<h2 id="isvalid">isValidSignature ligne par ligne</h2>
+<p>C’est le cœur de Vouch. USDC appelle cette fonction quand <code>from</code> est un contrat. Problème: ERC-1271 ne reçoit qu’un <code>hash</code> opaque. Le compte ne peut pas savoir à quoi correspond ce hash. Solution: la signature transporte l’autorisation en clair, le compte reconstruit le digest lui-même et vérifie qu’il est identique.</p>
+<h4>Le format de la signature (320 octets)</h4>
+<p><code>wrapSignature(auth, agentSig)</code> dans <code>@vouch/core</code> produit <code>abi.encode(address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, bytes agentSig)</code>:</p>
+<div class="bytes">
+  <div class="hd">offset</div><div class="hd">contenu</div><div class="hd sz">taille</div>
+  <div class="off w-a">0x00</div><div class="val">to</div><div class="sz">32</div>
+  <div class="off w-a">0x20</div><div class="val">value</div><div class="sz">32</div>
+  <div class="off w-a">0x40</div><div class="val">validAfter</div><div class="sz">32</div>
+  <div class="off w-a">0x60</div><div class="val">validBefore</div><div class="sz">32</div>
+  <div class="off w-a">0x80</div><div class="val">nonce</div><div class="sz">32</div>
+  <div class="off w-d">0xa0</div><div class="val">offset de agentSig = 0xc0 (192)</div><div class="sz">32</div>
+  <div class="off w-d">0xc0</div><div class="val">longueur = 65</div><div class="sz">32</div>
+  <div class="off w-s">0xe0</div><div class="val">r, s, v de la clé de l’agent (65 octets + 31 de padding)</div><div class="sz">96</div>
+</div>
+<div class="src">contracts/src/AgentAccount.sol</div>
+<pre><code><span class="k">function</span> isValidSignature(bytes32 hash, bytes calldata signature) <span class="k">external view override returns</span> (bytes4) {
+    (bool decoded, Authorization memory a, bytes memory agentSig) = _decode(signature);     <span class="c">// A</span>
+    <span class="k">if</span> (!decoded) <span class="k">return</span> 0xffffffff;
+    bytes32 structHash = keccak256(abi.encode(                                              <span class="c">// B</span>
+        TRANSFER_WITH_AUTHORIZATION_TYPEHASH, <span class="h">address(this)</span>, a.to, a.value, a.validAfter, a.validBefore, a.nonce
+    ));
+    bytes32 digest = keccak256(abi.encodePacked(hex"1901", IUSDC(usdc).DOMAIN_SEPARATOR(), structHash)); <span class="c">// C</span>
+    <span class="k">if</span> (digest != hash) <span class="k">return</span> 0xffffffff;                                                  <span class="c">// D</span>
+    (address recovered, ECDSA.RecoverError err,) = ECDSA.tryRecover(hash, agentSig);          <span class="c">// E</span>
+    <span class="k">if</span> (err != ECDSA.RecoverError.NoError || recovered != signer) <span class="k">return</span> 0xffffffff;
+    <span class="k">if</span> (check(a.to, a.value, a.validBefore) != OK) <span class="k">return</span> 0xffffffff;                      <span class="c">// F</span>
+    <span class="k">return</span> IERC1271.isValidSignature.selector; <span class="c">// 0x1626ba7e                                  // G</span>
+}</code></pre>
+<ol class="steps">
+<li><b>A. Décodage défensif (<code>_decode</code>).</b> Refuse si moins de 224 octets (7 mots). Refuse si le mot <code>to</code> dépasse 160 bits. Refuse si l’offset de <code>agentSig</code> est sous 192, pas multiple de 32, ou hors des données. Refuse si la longueur n’est pas exactement 65 octets. Seulement ensuite: <code>abi.decode(signature[:160], (Authorization))</code> et la tranche de 65 octets. Tout échec renvoie <code>0xffffffff</code>, jamais un revert.</li>
+<li><b>B. structHash EIP-712.</b> Avec le typehash <code>TransferWithAuthorization</code> et <b><code>from = address(this)</code></b>. Une signature faite pour un autre compte ne peut donc pas servir ici.</li>
+<li><b>C. Digest EIP-712.</b> <code>0x1901</code> suivi du <code>DOMAIN_SEPARATOR()</code> lu dans USDC (nom <code>USDC</code>, version <code>2</code>, chain 5042002), puis le structHash.</li>
+<li><b>D. Comparaison avec le hash reçu.</b> Si USDC demandait autre chose (un <code>permit</code>, un <code>receiveWithAuthorization</code>, un transfert d’un autre montant), le digest diffère et c’est refusé. C’est ce qui empêche la clé de l’agent de signer un <code>permit</code> qui donnerait une allowance sur le compte.</li>
+<li><b>E. Récupération de la clé.</b> <code>ECDSA.tryRecover</code> (OpenZeppelin, sans revert, s malléable refusé). L’adresse doit être <code>signer</code>.</li>
+<li><b>F. La policy.</b> <code>check(to, value, validBefore)</code> doit valoir <code>OK</code>, avec l’état de la chaîne au moment exact du transfert: révocation, solde, budget.</li>
+<li><b>G. Réponse magique.</b> <code>0x1626ba7e</code>. USDC exécute alors le transfert.</li>
+</ol>
+<div class="callout ok"><b>Qui appelle isValidSignature</b>Deux fois par paiement. Le facilitator en lecture pendant <code>/verify</code> (schéma exact x402, <code>verifyERC1271</code>). Puis USDC on-chain pendant <code>transferWithAuthorization</code>, au moment où l’argent bouge. Le rejeu est bloqué par le nonce EIP-3009 de USDC, pas par le compte.</div>
+
+<h2 id="factory">Les factories, V1 et V2</h2>
+<h3>AgentAccountFactory (V1)</h3>
+<pre><code><span class="k">function</span> create(address signer, AgentAccount.Policy calldata p, bytes32[] calldata delegatedLeaves)
+    <span class="k">external returns</span> (address account)
+<span class="c">// new AgentAccount(usdc, msg.sender, signer, p, delegatedLeaves); emit AccountCreated(msg.sender, account, signer)</span></code></pre>
+<p>Stocke seulement <code>usdc</code> (immuable). Le compte est créé avec <code>owner = msg.sender</code>. Il reste ensuite à financer et à enregistrer l’agent: c’est le flow en six transactions de la CLI <code>setup</code>.</p>
+<h3>AgentAccountFactoryV2 (setup en une transaction)</h3>
+<pre><code><span class="k">function</span> setup(address signer, Policy p, bytes32[] delegatedLeaves, string agentURI,
+               uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s)
+    <span class="k">external returns</span> (address account, uint256 agentId)</code></pre>
+<ol class="steps">
+<li><b><code>agentId = IdentityRegistry.register(agentURI)</code></b>. Le NFT est minté à la factory. <code>onERC721Received</code> ne l’accepte que si <code>msg.sender == identityRegistry</code> et <code>operator == address(this)</code>, sinon <code>NotOwnMint()</code>: aucun autre NFT ne peut rester coincé là.</li>
+<li><b><code>new AgentAccountV2(usdc, msg.sender, signer, p, delegatedLeaves, agentId, amount)</code></b>. V2 hérite de AgentAccount et fixe <code>agentId</code> et <code>funded</code> dans le constructeur.</li>
+<li><b><code>_fund</code> si <code>amount &gt; 0</code></b> <code>permit(msg.sender, this, amount, deadline, v, r, s)</code> dans un <code>try/catch</code> (un permit front-run ou une allowance existante ne bloquent pas), puis <code>safeTransferFrom(msg.sender, account, amount)</code>.</li>
+<li><b><code>setMetadata(agentId, "vouch.account", abi.encode(account))</code></b>. La factory peut le faire car elle détient encore le NFT.</li>
+<li><b><code>transferFrom(address(this), msg.sender, agentId)</code></b>. Le NFT part chez l’humain.</li>
+<li>Events <code>AccountCreated(owner, account, signer)</code> et <code>AgentSetUp(account, agentId)</code>.</li>
+</ol>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>V1 (<code>create</code>)</th><th>V2 (<code>setup</code>)</th></tr></thead><tbody>
+<tr><td data-l="">Transactions de l’humain</td><td data-l="V1">6: create, approve, fund, register, setMetadata, setAgentId</td><td data-l="V2">1, plus une signature permit gratuite</td></tr>
+<tr><td data-l="">Financement</td><td data-l="V1"><code>approve</code> au compte puis <code>fund()</code></td><td data-l="V2">permit EIP-2612 à la factory, transfert direct au compte</td></tr>
+<tr><td data-l="">Compte déployé</td><td data-l="V1"><code>AgentAccount</code>, <code>agentId = 0</code> au départ</td><td data-l="V2"><code>AgentAccountV2</code>, <code>agentId</code> et <code>funded</code> déjà fixés</td></tr>
+<tr><td data-l="">URI de l’agent</td><td data-l="V1">contient l’adresse du compte</td><td data-l="V2">un nom seulement: l’adresse n’est connue que dans <code>setup</code>, la metadata fait le lien</td></tr>
+<tr><td data-l="">Qui l’utilise</td><td data-l="V1">CLI <code>npm run setup</code></td><td data-l="V2">Dashboard <b>Create agent</b>, CLI <code>quick-setup</code></td></tr>
+<tr><td data-l="">Preuve</td><td data-l="V1"><a class="tx" href="https://explorer.testnet.arc.io/tx/0xc3a07625515ca5309258193502d8a5201f94708c8661f3f320d86118dfda54e4" target="_blank" rel="noreferrer" title="0xc3a07625515ca5309258193502d8a5201f94708c8661f3f320d86118dfda54e4">0xc3a0...54e4</a></td><td data-l="V2"><a class="tx" href="https://explorer.testnet.arc.io/tx/0xcecba9147f5f0180d8325d22db1c45bcfc09c37a43e7f1225aa95a7362779a64" target="_blank" rel="noreferrer" title="0xcecba9147f5f0180d8325d22db1c45bcfc09c37a43e7f1225aa95a7362779a64">0xcecb...9a64</a></td></tr>
+</tbody></table></div>
+<p>Le facilitator accepte les comptes des deux factories (<code>AGENT_FACTORY</code> et <code>AGENT_FACTORY_V2</code>).</p>
+
+<h2 id="usdc">USDC sur Arc</h2>
+<p>FiatToken v2.2 natif. Deux variantes de <code>transferWithAuthorization</code> existent: avec <code>(uint8 v, bytes32 r, bytes32 s)</code> pour une clé, et avec <code>bytes signature</code> qui accepte ERC-1271 pour un contrat. Vouch utilise la seconde. Une fois le transfert fait, USDC marque le nonce comme utilisé (event <code>AuthorizationUsed</code>) et émet <code>Transfer</code>. USDC est aussi le gas de Arc: le facilitator garde environ 1 USDC pour régler, l’issuer environ 0,5 USDC pour attester.</p>
+
+<h2 id="erc8004">ERC-8004 IdentityRegistry</h2>
+<p>Déjà déployé sur Arc. Vouch utilise <code>register(agentURI)</code> (event <code>Registered(agentId, agentURI, owner)</code>), <code>setMetadata(agentId, key, value)</code>, <code>getMetadata(agentId, key)</code> et <code>ownerOf(agentId)</code>. La boucle d’identité a trois liens, tous vérifiés par le facilitator:</p>
+<ol class="steps">
+<li><b>Le NFT appartient à l’humain:</b> <code>ownerOf(agentId) == account.owner()</code>.</li>
+<li><b>L’identité pointe vers le compte:</b> <code>getMetadata(agentId, "vouch.account")</code> décode vers le payeur.</li>
+<li><b>Le compte pointe vers l’identité:</b> <code>account.agentId() == agentId</code>.</li>
+</ol>
+<p>Lien explorer d’un agent: <a href="https://explorer.testnet.arc.io/token/0x8004A818BFB912233c491871b3d84c89A494BD9e/instance/898443" target="_blank" rel="noreferrer">agent #898443</a>.</p>
+
+<nav class="pager" aria-label="Pages voisines"><a href="index.html"><span>Précédent</span>Vue d’ensemble</a><a class="next" href="identite.html"><span>Suivant</span>Identité et vie privée</a></nav>
+</main>
+</div>
+<script src="site.js"></script><script src="flows.js"></script><script src="widgets.js"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vouch · Vue d’ensemble</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Montserrat:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><button id="menu" type="button" aria-label="Ouvrir le menu">Menu</button><b>Vouch</b><span>Vue d’ensemble</span></div>
+<div class="layout">
+<aside class="side" aria-label="Navigation"><a class="brand" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 A 9 9 0 0 1 21 17" stroke="#1f5bff" stroke-width="1.8"/><path d="M7.5 15.5 L 10.8 18.8 L 16.8 11.6" stroke="currentColor" stroke-width="2.2"/></svg><span><b>Vouch</b><span>Documentation interne</span></span></a><nav aria-label="Pages"><ol><li><a href="index.html" aria-current=page>Vue d’ensemble</a></li><li><a href="contrats.html">Les contrats</a></li><li><a href="identite.html">Identité et vie privée</a></li><li><a href="paiement.html">Le paiement x402</a></li><li><a href="facilitator.html">Les contrôles du facilitator</a></li><li><a href="dashboard.html">Le dashboard, clic par clic</a></li><li><a href="shopify.html">Shopify</a></li><li><a href="preuves.html">Preuves live</a></li><li><a href="demo.html">Anti-sèche démo</a></li></ol></nav><div class="foot">Arc Testnet uniquement. Chaque nom de fonction, d’event et d’adresse vient du code du dépôt.</div></aside>
+<main class="main" id="top">
+<div class="kicker">Vue d’ensemble</div>
+<h1>Vouch, expliqué de bout en bout</h1>
+<p class="lede">Vouch permet à un agent IA de payer seul en USDC sur Arc avec x402, dans les limites qu’un humain a fixées, et en prouvant des attributs (majeur, résident UE) sans révéler l’identité de la personne. Ce site décrit chaque flow, chaque appel de fonction et chaque contrat, d’après le code du dépôt.</p>
+
+<p class="oneliner">x402 dit comment un agent paie. Vouch dit s’il en a le droit.</p>
+
+<div class="facts">
+  <div class="fact"><b>Arc Testnet</b><span>chain 5042002, USDC est aussi le gas, finalité en un bloc</span></div>
+  <div class="fact"><b>x402 v2 standard</b><span>schéma <code>exact</code> (EIP-3009), plus une extension <code>vouch</code></span></div>
+  <div class="fact"><b>Policy on-chain</b><span>le compte de l’agent juge chaque autorisation (ERC-1271)</span></div>
+  <div class="fact"><b>Attributs cachés</b><span>une racine de Merkle salée, rien de lisible sur la chaîne</span></div>
+  <div class="fact"><b>Identité UE</b><span>PID présenté en OpenID4VP, vérifié par le verifier de l’UE</span></div>
+</div>
+
+<h2 id="probleme">Le problème</h2>
+<div class="grid3">
+  <div class="card flat"><h3>Une clé d’agent n’a pas de limite</h3><p>Avec x402 <code>exact</code>, l’agent signe une autorisation USDC. Sa clé peut signer n’importe quel montant, vers n’importe qui, jusqu’au solde entier. Une injection de prompt suffit pour vider le wallet.</p></div>
+  <div class="card flat"><h3>Les policies existantes sont hors chaîne</h3><p>Les spending policies de Circle Agent Wallet n’existent que sur mainnet et sont appliquées hors chaîne. Si on passe à côté du service, il n’y a plus de règle.</p></div>
+  <div class="card flat"><h3>Le marchand ne peut rien exiger</h3><p>Un vendeur de vin doit vendre à des majeurs. Une API peut être réservée à l’UE. Aujourd’hui, un agent n’a aucun moyen de prouver ça sans donner l’identité complète de la personne.</p></div>
+</div>
+
+<h2 id="idee">L’idée en trois phrases</h2>
+<ol class="steps">
+  <li><b>L’agent paie depuis son propre smart account.</b> Le <code>AgentAccount</code> appartient à l’humain (<code>owner</code>) et la clé de l’agent est seulement son <code>signer</code>. Le compte n’accepte une autorisation USDC que si elle respecte la policy: plafond par paiement, budget, marchands autorisés, expiration, révocation.</li>
+  <li><b>L’humain prouve ses attributs une seule fois.</b> Il présente son identité européenne (PID) avec un wallet EUDI. L’issuer n’en garde que des réponses oui ou non (<code>over18</code>, <code>region</code>) et écrit sur Arc une racine de Merkle salée.</li>
+  <li><b>Le facilitator contrôle chaque paiement avant de le régler.</b> Compte d’une factory Vouch, policy, identité ERC-8004 de l’agent, attestation de l’humain, attributs exigés par le marchand. Le moindre écart est refusé avec la raison exacte, sans transaction.</li>
+</ol>
+
+<h2 id="roles">Qui fait quoi</h2>
+<div class="grid3">
+  <div class="card flat role"><span class="who">Humain</span><h3>Le propriétaire</h3><p>Vérifie son identité, crée le compte de l’agent, le finance, choisit les attributs délégués, révoque. Il possède le compte et le NFT ERC-8004. Tout passe par son MetaMask.</p></div>
+  <div class="card flat role"><span class="who">Agent</span><h3>Le payeur limité</h3><p>Une clé qui signe seulement. Pas de gas, pas de transaction. Il reçoit un bundle: compte, <code>agentId</code>, disclosures déléguées. Il ne peut changer ni sa policy ni ses attributs.</p></div>
+  <div class="card flat role"><span class="who">Marchand</span><h3>Le vendeur</h3><p>Un serveur x402 (API de démo ou service Shopify). Son 402 indique le prix et les attributs exigés, dans <code>accepts[].extra.vouch</code>.</p></div>
+  <div class="card flat role"><span class="who">Facilitator</span><h3>Le contrôleur et relayeur</h3><p>Fork du facilitator x402 de référence. Fait les contrôles Vouch avant <code>/verify</code> et <code>/settle</code>, puis soumet le transfert USDC et paie le gas. Il ne peut pas sortir de la policy.</p></div>
+  <div class="card flat role"><span class="who">Issuer</span><h3>L’attesteur</h3><p>Fait vérifier le PID par le verifier de l’UE, garde deux prédicats, écrit la racine dans <code>VouchRegistry</code>. C’est la seule chose que Vouch peut écrire on-chain.</p></div>
+  <div class="card flat role"><span class="who">Contrats</span><h3>Les règles sur Arc</h3><p><code>VouchRegistry</code>, <code>AgentAccountFactory</code> (V1 et V2), un <code>AgentAccount</code> par agent, plus USDC et le registre ERC-8004 déjà déployés sur Arc.</p></div>
+</div>
+
+<h2 id="architecture">Le schéma d’architecture</h2>
+<p>En haut, ce qui tourne hors chaîne. En bas, les contrats sur Arc. Choisissez un flow: ses flèches s’allument dans l’ordre, numérotées. Cliquez sur un composant pour voir son rôle.</p>
+<div class="seg" id="archseg" role="group" aria-label="Flow"></div>
+<div class="diagram"><div class="scroll"><svg id="arch" role="img" aria-label="Architecture de Vouch: wallet EUDI, verifier UE, issuer, Shopify, dashboard, agent, marchand et facilitator hors chaîne; VouchRegistry, factories, AgentAccount, USDC et ERC-8004 sur Arc."></svg></div></div>
+<div class="archside">
+  <div class="card flat" id="archsteps" aria-live="polite"></div>
+  <div class="card flat" id="archpanel" aria-live="polite"></div>
+</div>
+
+<h2 id="regles">Où vit chaque règle</h2>
+<p>La phrase à retenir: <b>la policy de l’humain est appliquée on-chain, les exigences du marchand sont appliquées par le facilitator.</b> Seul le marchand sait ce qu’il exige, donc c’est son facilitator qui le vérifie.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>Règle</th><th>Vérifiée par</th><th>Où</th><th>Si on contourne le facilitator</th></tr></thead>
+<tbody>
+<tr><td data-l="Règle">Révocation, expiration, payees, plafond, budget</td><td data-l="Par"><code>AgentAccount.check()</code></td><td data-l="Où"><span class="b b-chain">on-chain</span> dans <code>isValidSignature</code>, et lu aussi par le facilitator</td><td data-l="Contournement" class="ok">Toujours appliquée: USDC refuse</td></tr>
+<tr><td data-l="Règle">Clé de l’agent</td><td data-l="Par"><code>ECDSA.tryRecover == signer</code></td><td data-l="Où"><span class="b b-chain">on-chain</span></td><td data-l="Contournement" class="ok">Toujours appliquée</td></tr>
+<tr><td data-l="Règle">Rejeu d’une autorisation</td><td data-l="Par">nonce EIP-3009 de USDC</td><td data-l="Où"><span class="b b-chain">on-chain</span></td><td data-l="Contournement" class="ok">Toujours appliquée</td></tr>
+<tr><td data-l="Règle">Compte d’une factory Vouch</td><td data-l="Par"><code>isFactoryAccount</code></td><td data-l="Où"><span class="b b-off">facilitator</span></td><td data-l="Contournement">Sans objet: c’est le compte lui-même qui paie</td></tr>
+<tr><td data-l="Règle">Identité ERC-8004 de l’agent</td><td data-l="Par"><code>checkIdentity</code></td><td data-l="Où"><span class="b b-off">facilitator</span></td><td data-l="Contournement" class="ko">Non vérifiée</td></tr>
+<tr><td data-l="Règle">Attestation de l’humain</td><td data-l="Par"><code>attestationOf(owner)</code></td><td data-l="Où"><span class="b b-off">facilitator</span></td><td data-l="Contournement" class="ko">Non vérifiée</td></tr>
+<tr><td data-l="Règle">Attributs exigés (over18, region)</td><td data-l="Par"><code>verifyDisclosure</code> + <code>delegated(leaf)</code></td><td data-l="Où"><span class="b b-off">facilitator</span></td><td data-l="Contournement" class="ko">Non vérifiés, mais ce n’est plus un achat x402 que le marchand sert</td></tr>
+</tbody></table></div>
+<div class="callout info"><b>Limite assumée (note d’audit)</b>Un transfert envoyé directement à USDC respecte toujours la policy de l’humain. Il ne respecte pas forcément les attributs du marchand. Mais le marchand ne livre rien sans passer par son facilitator, donc il ne perd rien.</div>
+
+<h2 id="carte">Carte du dépôt</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>Dossier</th><th>Rôle</th><th>Port</th></tr></thead>
+<tbody>
+<tr><td data-l="Dossier"><code>contracts/src</code></td><td data-l="Rôle">VouchRegistry, AgentAccount, AgentAccountV2, AgentAccountFactory, AgentAccountFactoryV2 (Solidity 0.8.28, Foundry)</td><td data-l="Port">Arc</td></tr>
+<tr><td data-l="Dossier"><code>packages/core</code></td><td data-l="Rôle"><code>@vouch/core</code>: constantes, codes de refus, ABIs, format de signature, arbre d’attributs, types x402</td><td data-l="Port">bibliothèque</td></tr>
+<tr><td data-l="Dossier"><code>apps/facilitator</code></td><td data-l="Rôle">Fork du facilitator x402, hooks Vouch, journal d’activité</td><td data-l="Port">4020</td></tr>
+<tr><td data-l="Dossier"><code>apps/merchant</code></td><td data-l="Rôle">API de démo: <code>/api/brief</code> (5 USDC), <code>/api/report</code> (20 USDC)</td><td data-l="Port">4021</td></tr>
+<tr><td data-l="Dossier"><code>apps/issuer</code></td><td data-l="Rôle">Sessions OpenID4VP, prédicats, racine on-chain</td><td data-l="Port">4022</td></tr>
+<tr><td data-l="Dossier"><code>apps/shopify</code></td><td data-l="Rôle">Paiement x402 par produit Shopify, commande marquée payée</td><td data-l="Port">4023</td></tr>
+<tr><td data-l="Dossier"><code>apps/web</code></td><td data-l="Rôle">Landing, dashboard <code>/app</code>, page <code>how-it-works.html</code></td><td data-l="Port">3000</td></tr>
+<tr><td data-l="Dossier"><code>apps/agent</code></td><td data-l="Rôle">CLI: <code>pay</code>, <code>setup</code>, <code>quick-setup</code>, <code>bypass</code></td><td data-l="Port">CLI</td></tr>
+<tr><td data-l="Dossier"><code>scripts/test-pid-issuer</code></td><td data-l="Rôle">Émetteur de PID de test (OpenID4VCI) pour Paradym</td><td data-l="Port">4100</td></tr>
+</tbody></table></div>
+
+<h2 id="glossaire">Glossaire express</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>Terme</th><th>En une phrase</th></tr></thead>
+<tbody>
+<tr><td data-l="Terme"><b>x402</b></td><td data-l="Sens">Protocole de paiement HTTP: le serveur répond 402 avec ses conditions, le client rejoue avec un paiement signé dans l’en-tête <code>PAYMENT-SIGNATURE</code>.</td></tr>
+<tr><td data-l="Terme"><b>EIP-3009</b></td><td data-l="Sens"><code>transferWithAuthorization</code>: un transfert USDC signé hors chaîne, soumis par un tiers qui paie le gas. Un nonce empêche le rejeu.</td></tr>
+<tr><td data-l="Terme"><b>ERC-1271</b></td><td data-l="Sens"><code>isValidSignature(hash, sig)</code>: un contrat dit si une signature est valide pour lui. Réponse magique <code>0x1626ba7e</code>.</td></tr>
+<tr><td data-l="Terme"><b>EIP-712</b></td><td data-l="Sens">Signature de données typées. Le digest vaut <code>keccak256(0x1901 || domainSeparator || structHash)</code>.</td></tr>
+<tr><td data-l="Terme"><b>EIP-2612</b></td><td data-l="Sens"><code>permit</code>: une allowance ERC-20 donnée par signature, sans transaction. Utilisé par le setup V2.</td></tr>
+<tr><td data-l="Terme"><b>ERC-8004</b></td><td data-l="Sens">Registre d’identité d’agents: un NFT par agent, avec une URI et des metadata clé valeur.</td></tr>
+<tr><td data-l="Terme"><b>OpenID4VP</b></td><td data-l="Sens">Protocole de présentation d’attestations par un wallet à un verifier.</td></tr>
+<tr><td data-l="Terme"><b>DCQL</b></td><td data-l="Sens">Langage de requête d’OpenID4VP: quel credential et quels claims on demande.</td></tr>
+<tr><td data-l="Terme"><b>SD-JWT VC, PID</b></td><td data-l="Sens">Credential à divulgation sélective. Le PID (<code>urn:eudi:pid:1</code>) est l’identité européenne.</td></tr>
+<tr><td data-l="Terme"><b>Disclosure</b></td><td data-l="Sens">Chez Vouch: <code>{ key, value, salt, proof }</code>, ce qui prouve un attribut contre la racine.</td></tr>
+</tbody></table></div>
+
+<nav class="pager" aria-label="Pages voisines"><a class="next" href="contrats.html"><span>Suivant</span>Les contrats</a></nav>
+</main>
+</div>
+<script src="site.js"></script><script src="flows.js"></script><script src="widgets.js"></script><script src="arch.js"></script>
+</body>
+</html>

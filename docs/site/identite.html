@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vouch · Identité et vie privée</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Montserrat:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><button id="menu" type="button" aria-label="Ouvrir le menu">Menu</button><b>Vouch</b><span>Identité et vie privée</span></div>
+<div class="layout">
+<aside class="side" aria-label="Navigation"><a class="brand" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 A 9 9 0 0 1 21 17" stroke="#1f5bff" stroke-width="1.8"/><path d="M7.5 15.5 L 10.8 18.8 L 16.8 11.6" stroke="currentColor" stroke-width="2.2"/></svg><span><b>Vouch</b><span>Documentation interne</span></span></a><nav aria-label="Pages"><ol><li><a href="index.html">Vue d’ensemble</a></li><li><a href="contrats.html">Les contrats</a></li><li><a href="identite.html" aria-current=page>Identité et vie privée</a></li><li><a href="paiement.html">Le paiement x402</a></li><li><a href="facilitator.html">Les contrôles du facilitator</a></li><li><a href="dashboard.html">Le dashboard, clic par clic</a></li><li><a href="shopify.html">Shopify</a></li><li><a href="preuves.html">Preuves live</a></li><li><a href="demo.html">Anti-sèche démo</a></li></ol></nav><div class="foot">Arc Testnet uniquement. Chaque nom de fonction, d’event et d’adresse vient du code du dépôt.</div></aside>
+<main class="main" id="top">
+<div class="kicker">Identité et vie privée</div>
+<h1>Prouver « majeur » et « UE » sans rien révéler d’autre</h1>
+<p class="lede">L’humain présente son PID européen une seule fois. L’issuer n’en garde que deux réponses (<code>over18</code>, <code>region</code>), les sale, en fait un arbre de Merkle et ne publie que la racine. Chaque agent reçoit seulement les attributs que l’humain lui délègue.</p>
+
+<h2 id="principe">Le principe en un tableau</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Donnée</th><th>Qui la voit</th><th>Combien de temps</th></tr></thead><tbody>
+<tr><td data-l="Donnée">Date de naissance, nationalités</td><td data-l="Qui">le wallet, le verifier de l’UE, l’issuer (en mémoire)</td><td data-l="Durée">le temps de calculer les prédicats, puis oubliées. Jamais stockées, loggées ni renvoyées (<code>verifier.ts</code>).</td></tr>
+<tr><td data-l="Donnée"><code>over18 = "true"</code>, <code>region = "EU"</code></td><td data-l="Qui">l’humain (localStorage), l’agent (bundle), le facilitator et le marchand (si demandé)</td><td data-l="Durée">tant que la racine est valable (30 jours)</td></tr>
+<tr><td data-l="Donnée">Sels de 32 octets</td><td data-l="Qui">l’humain, puis l’agent pour ses attributs délégués</td><td data-l="Durée">idem</td></tr>
+<tr><td data-l="Donnée">Racine de Merkle</td><td data-l="Qui"><span class="b b-chain">public</span> dans VouchRegistry</td><td data-l="Durée"><code>expiresAt</code> = attestation + 30 jours</td></tr>
+<tr><td data-l="Donnée">Hash des feuilles déléguées</td><td data-l="Qui"><span class="b b-chain">public</span> dans <code>AgentAccount.delegated</code></td><td data-l="Durée">jusqu’à <code>setDelegated(leaf, false)</code></td></tr>
+</tbody></table></div>
+
+<h2 id="oid4vp">OpenID4VP pas à pas</h2>
+<p>Deux scénarios: le vrai wallet EUDI, et l’identité démo étiquetée comme telle. Cliquez sur une flèche ou utilisez les boutons. Le panneau donne la fonction et le fichier.</p>
+<div data-seq="identity,demoid"></div>
+
+<h2 id="dcql">La requête DCQL et issuer_chain</h2>
+<div class="src">apps/issuer/src/eudi.ts · buildPresentationRequest()</div>
+<pre><code>{
+  "dcql_query": { "credentials": [{
+      "id": "pid", "format": "dc+sd-jwt",
+      "meta": { "vct_values": ["urn:eudi:pid:1"] },
+      "claims": [{ "path": ["birthdate"] }, { "path": ["nationalities"] }] }] },
+  "nonce": "...", "jar_mode": "by_reference", "request_uri_method": "get",
+  "response_mode": "direct_post.jwt", "profile": "openid4vp",
+  "intended_use_id": "TEST-01", "issuer_chain": "&lt;PEM&gt;"
+}</code></pre>
+<ul class="tight">
+<li><b><code>dcql_query</code></b>: un seul credential, le PID au format SD-JWT VC, et deux claims. Pas de <code>claim_sets</code>: certains wallets répondent « credential missing » sinon (commentaire du code).</li>
+<li><b><code>nonce</code></b>: 16 octets aléatoires, contre le rejeu d’une présentation.</li>
+<li><b><code>jar_mode: by_reference</code></b>: le wallet va chercher la requête signée à <code>request_uri</code>.</li>
+<li><b><code>response_mode: direct_post.jwt</code></b>: le wallet poste une réponse chiffrée au verifier, pas au navigateur.</li>
+<li><b><code>intended_use_id: TEST-01</code></b>: le backend public refuse les transactions sans usage déclaré; TEST-01 est celui qu’il annonce.</li>
+<li><b><code>issuer_chain</code></b>: les CA à qui faire confiance. Par défaut les deux CA de test de l’UE (<code>PIDIssuerCA02-UT</code> et <code>PIDIssuerCA02-EU</code>, téléchargées une fois), plus <code>EUDIW_EXTRA_ISSUER_CA</code> pour notre émetteur de test.</li>
+</ul>
+<p>Le verifier vérifie la signature du PID, le holder binding et le nonce. Vouch ne refait pas cette crypto. <code>resolveSdJwt</code> lit seulement les disclosures dont le digest figure dans le payload signé, puis <code>readClaims</code> prend <code>birthdate</code> et les codes pays dans <code>nationalities</code>, à défaut <code>nationality</code> ou <code>issuing_country</code>.</p>
+
+<h2 id="predicats">Dérivation des prédicats</h2>
+<div class="src">apps/issuer/src/predicates.ts</div>
+<pre><code><span class="k">export function</span> derivePredicates(c: Claims, nowMs: number): Attribute[] {
+  <span class="k">const</span> over18 = c.birthdate !== <span class="k">null</span> &amp;&amp; isOver18(c.birthdate, nowMs);
+  <span class="k">const</span> eu = c.countries.some(isEuCountry);
+  <span class="k">return</span> [
+    { key: <span class="g">"over18"</span>, value: over18 ? <span class="g">"true"</span> : <span class="g">"false"</span> },
+    { key: <span class="g">"region"</span>, value: eu ? <span class="g">"EU"</span> : <span class="g">"NON_EU"</span> },
+  ];
+}</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Entrée</th><th>over18</th><th>region</th></tr></thead><tbody>
+<tr><td data-l="Entrée">Identité démo: 1994-03-12, FR</td><td data-l="over18"><code>"true"</code></td><td data-l="region"><code>"EU"</code></td></tr>
+<tr><td data-l="Entrée">PID de test Paradym, nationalité hors UE (preuve live)</td><td data-l="over18"><code>"true"</code></td><td data-l="region"><code>"NON_EU"</code></td></tr>
+<tr><td data-l="Entrée">Pas de date de naissance</td><td data-l="over18"><code>"false"</code></td><td data-l="region">selon le pays</td></tr>
+<tr><td data-l="Entrée">Date impossible (2001-02-30)</td><td data-l="over18"><code>"false"</code></td><td data-l="region">selon le pays</td></tr>
+<tr><td data-l="Entrée">Né un 29 février</td><td data-l="over18">majeur le 1er mars de ses 18 ans</td><td data-l="region">selon le pays</td></tr>
+</tbody></table></div>
+<p>Les deux attributs sont <b>toujours</b> dans l’arbre, même quand la réponse est non. Un marchand qui exige <code>over18: "true"</code> ne trouve alors aucune disclosure avec cette valeur: <span class="reason">MISSING_ATTRIBUTE</span>. Les données manquantes échouent fermé. La liste UE contient les 27 codes ISO des États membres.</p>
+
+<h2 id="arbre">L’arbre de Merkle salé</h2>
+<p>C’est un <code>StandardMerkleTree</code> d’OpenZeppelin. Chaque ligne a les types <code>["address", "string", "string", "bytes32"]</code>.</p>
+<pre><code>row_i  = [human, key_i, value_i, salt_i]                 <span class="c">// salt_i: 32 octets aléatoires</span>
+leaf_i = keccak256(bytes.concat(keccak256(abi.encode(human, key_i, value_i, salt_i))))
+node   = keccak256(min(a, b) || max(a, b))               <span class="c">// paires triées</span>
+root   = node(leaf_over18, leaf_region)                  <span class="c">// avec deux attributs</span>
+VouchRegistry.attest(human, root, expiresAt)</code></pre>
+<div class="seg" role="group" aria-label="Preuve"><button type="button" data-mk="a">Prouver over18</button><button type="button" data-mk="b">Prouver region</button></div>
+<div class="diagram merkle" id="merkle">
+<svg viewBox="0 0 640 300" role="img" aria-label="Arbre de Merkle à deux feuilles: over18 et region, et leur racine">
+  <path class="mline" data-l="a" d="M170 190 C170 140 320 140 320 92"/>
+  <path class="mline" data-l="b" d="M470 190 C470 140 320 140 320 92"/>
+  <g class="mk root" data-m="r"><rect x="200" y="30" width="240" height="62" rx="14"/><text x="320" y="56" text-anchor="middle">root (sur Arc)</text><text class="sub" x="320" y="76" text-anchor="middle">VouchRegistry.attestationOf(human)</text></g>
+  <g class="mk" data-m="a"><rect x="40" y="190" width="260" height="70" rx="14"/><text x="170" y="216" text-anchor="middle">feuille over18</text><text class="sub" x="170" y="236" text-anchor="middle">[human, "over18", "true", salt1]</text><text class="sub" x="170" y="252" text-anchor="middle">delegated[leaf] dans le compte</text></g>
+  <g class="mk" data-m="b"><rect x="340" y="190" width="260" height="70" rx="14"/><text x="470" y="216" text-anchor="middle">feuille region</text><text class="sub" x="470" y="236" text-anchor="middle">[human, "region", "EU", salt2]</text><text class="sub" x="470" y="252" text-anchor="middle">delegated[leaf] dans le compte</text></g>
+</svg>
+<p id="merkletxt" class="small" style="margin:10px 8px 4px" aria-live="polite"></p>
+</div>
+<ul class="tight">
+<li><b>Une disclosure</b> = <code>{ key, value, salt, proof }</code>. C’est l’équivalent d’une disclosure SD-JWT, mais vérifiable contre une racine on-chain.</li>
+<li><b><code>verifyDisclosure(root, human, d)</code></b> appelle <code>StandardMerkleTree.verify(root, LEAF_TYPES, [human, key, value, salt], proof)</code>.</li>
+<li><b><code>leafHash(human, d)</code></b> construit un arbre à une feuille: sa racine est le hash de la feuille. C’est la valeur stockée dans <code>delegated</code>.</li>
+<li><b>Pourquoi un sel?</b> Sans sel, il n’y a que deux valeurs possibles pour <code>over18</code>: on retrouverait la réponse en hachant les deux. Avec 32 octets aléatoires, une feuille ne révèle rien.</li>
+<li><b>Pourquoi l’adresse de l’humain dans la feuille?</b> Une disclosure ne peut servir que pour ce propriétaire. Le facilitator la vérifie avec <code>account.owner()</code>, donc un agent ne peut pas emprunter les attributs d’un autre humain.</li>
+</ul>
+
+<h2 id="ou">Ce qui est on-chain, ce qui reste hors chaîne</h2>
+<div class="grid2">
+<div class="callout chain" style="margin:0"><b>On-chain (Arc, public)</b><ul class="tight"><li>La racine, son expiration, le drapeau <code>revoked</code> (<code>VouchRegistry</code>)</li><li>Les hash des feuilles déléguées (<code>AgentAccount.delegated</code>)</li><li>La policy, le signer, l’owner, <code>agentId</code></li><li>Le NFT ERC-8004 et sa metadata <code>vouch.account</code></li></ul><p>Rien de lisible sur la personne: ni âge, ni pays, ni nom.</p></div>
+<div class="callout info" style="margin:0"><b>Hors chaîne</b><ul class="tight"><li>Disclosures et sels: <code>localStorage</code> du navigateur (<code>vouch:&lt;adresse&gt;:identity</code>), puis le bundle de l’agent</li><li>Le cache CLI: <code>.vouch/attestation.json</code> et <code>.vouch/agents/&lt;ROLE&gt;.json</code></li><li>La clé de l’agent: <code>.env</code> (<code>AGENT_PK</code>), jamais dans le bundle</li><li>Les sessions de l’issuer: en mémoire, 10 minutes</li></ul></div>
+</div>
+<p>Le marchand ne reçoit que les disclosures des clés qu’il demande (<code>vouchExtension</code> filtre). L’API EU ne demande que <code>region</code>: elle n’apprend jamais l’âge.</p>
+
+<h2 id="delegation">Délégation par feuille</h2>
+<p>L’humain choisit, agent par agent, quels attributs il donne. Techniquement, le compte stocke <code>delegated[leaf] = true</code> pour chaque feuille donnée. Le facilitator exige trois choses pour chaque attribut demandé: une disclosure avec la bonne valeur, une preuve valide contre la racine, et <code>delegated(leafHash(owner, d)) == true</code>.</p>
+<ul class="tight">
+<li><b>Donner ou reprendre</b>: bouton chip <b>×</b> ou <b>+</b> dans le dashboard, soit <code>setDelegated(leaf, on)</code>.</li>
+<li><b>Sel volé</b>: un agent qui obtiendrait la disclosure over18 sans délégation est quand même refusé, <code>over18 not delegated</code>.</li>
+<li><b>Nouvelle vérification</b>: nouvelle racine, nouveaux sels, donc nouvelles feuilles. Les anciennes ne prouvent plus rien. Le dashboard compare la racine sauvée à celle de la chaîne (<code>attestationCurrent</code>) et affiche <b>Outdated</b>, puis <b>Delegate again</b> pour les attributs choisis que le compte ne détient pas pour la racine actuelle.</li>
+</ul>
+
+<h2 id="modes">Mode démo et EUDI réel</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Variable</th><th>Valeurs</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Variable"><code>IDENTITY_MODE</code></td><td data-l="Valeurs"><code>mock</code> (défaut), <code>live</code></td><td data-l="Effet">mock: tout passe par <code>createMockVerifier</code>. live: <code>createEudiVerifier</code> vers le verifier de l’UE.</td></tr>
+<tr><td data-l="Variable"><code>ALLOW_DEMO</code></td><td data-l="Valeurs"><code>false</code> pour couper</td><td data-l="Effet">En live, garde des sessions démo à côté (<code>mode: "demo"</code> dans le POST).</td></tr>
+<tr><td data-l="Variable"><code>EUDI_VERIFIER_URL</code></td><td data-l="Valeurs">défaut <code>https://verifier-backend.eudiw.dev</code></td><td data-l="Effet">Le backend OpenID4VP.</td></tr>
+<tr><td data-l="Variable"><code>WALLET_SCHEME</code></td><td data-l="Valeurs"><code>eudi-openid4vp</code> par défaut, <code>openid4vp</code> pour Paradym</td><td data-l="Effet">Schéma du deep link et du QR.</td></tr>
+<tr><td data-l="Variable"><code>EUDIW_EXTRA_ISSUER_CA</code></td><td data-l="Valeurs">PEM en base64</td><td data-l="Effet">Ajouté à <code>issuer_chain</code>: fait accepter notre PID de test.</td></tr>
+</tbody></table></div>
+<p><code>GET /health</code> renvoie <code>{ ok, mode, demo }</code>. Le dashboard affiche le badge <b>Demo identity</b> ou <b>Verified with EUDI</b>. Pour la vidéo: dire clairement que l’identité démo est une démo. Tout le reste est réel sur Arc Testnet.</p>
+
+<h2 id="testpid">L’émetteur de PID de test</h2>
+<p><b>Pourquoi il existe.</b> L’émetteur de test de l’UE (<code>issuer.eudiw.dev</code>) exige des attestations de clé matérielle (<code>iso_18045_high</code>) que seul le wallet de référence de l’UE fournit. Pour présenter un PID depuis Paradym, il fallait un émetteur de test. <code>scripts/test-pid-issuer/issuer.ts</code> en est un (OpenID4VCI 1.0, pre-authorized code), comme le « FormEU » de l’UE: on tape des données de test dans un formulaire.</p>
+<ol class="steps">
+<li><b>Démarrage.</b> Crée une fois une CA de test (<code>.run/test-issuer/ca.pem</code>, P-256, <code>CN=Vouch Test PID CA</code>). Ouvre un tunnel cloudflared, génère un certificat feuille pour ce domaine, affiche l’URL publique et <code>EUDIW_EXTRA_ISSUER_CA=&lt;base64&gt;</code>.</li>
+<li><b>Formulaire</b> (<code>GET /</code>): prénom, nom, date de naissance, nationalité. <code>POST /offer</code> crée un pre-authorized code (10 minutes, usage unique) et affiche le QR <code>openid-credential-offer://</code>.</li>
+<li><b>Le wallet lit les métadonnées</b> <code>/.well-known/openid-credential-issuer</code> (config <code>pid_sd_jwt</code>, format <code>dc+sd-jwt</code>, vct <code>urn:eudi:pid:1</code>, ES256) et <code>/.well-known/oauth-authorization-server</code>.</li>
+<li><b><code>POST /token</code></b> échange le code contre un access token et un <code>c_nonce</code>.</li>
+<li><b><code>POST /credential</code></b> vérifie la preuve JWT de la clé du wallet (<code>jwk</code> ou <code>did:jwk</code>) et le nonce, puis signe un SD-JWT VC avec <code>x5c</code>. Chaque claim personnel est divulgable séparément, nationalités élément par élément, <code>place_of_birth</code> inclus: le verifier de l’UE l’impose.</li>
+<li><b>Ensuite</b>, Paradym présente ce PID à Vouch en OpenID4VP, et le verifier de l’UE l’accepte grâce à <code>issuer_chain</code>.</li>
+</ol>
+<p>Rien n’est stocké ni loggé: les logs ne contiennent que les noms des champs. Preuve live: attestation <a class="tx" href="https://explorer.testnet.arc.io/tx/0x02a74eda47b0ab48c3421180116813ed04ac15bc97c5d62f91202e589958d040" target="_blank" rel="noreferrer" title="0x02a74eda47b0ab48c3421180116813ed04ac15bc97c5d62f91202e589958d040">0x02a7...d040</a> avec <code>over18 = true</code>, <code>region = NON_EU</code>. L’eSIM réservée à l’UE est refusée <span class="reason">MISSING_ATTRIBUTE</span>, le vin est payé (commande #1014).</p>
+
+<h2 id="api">L’API de l’issuer</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Route</th><th>Entrée</th><th>Sortie</th></tr></thead><tbody>
+<tr><td data-l="Route"><code>POST /sessions</code></td><td data-l="Entrée"><code>{ human, issuedAt, signature, mode? }</code></td><td data-l="Sortie">201 <code>{ id, link, mode }</code>; 400 adresse invalide; 401 signature mauvaise ou périmée; 502 verifier injoignable</td></tr>
+<tr><td data-l="Route"><code>GET /sessions/:id</code></td><td data-l="Entrée">id de session</td><td data-l="Sortie"><code>pending</code>, <code>verified { root, disclosures, leaves, attestTx }</code>, <code>rejected</code> ou <code>error { cause }</code> (par exemple <code>attest_failed: ...</code>); 404 inconnue ou expirée</td></tr>
+<tr><td data-l="Route"><code>GET /health</code></td><td data-l="Entrée">aucune</td><td data-l="Sortie"><code>{ ok: true, mode, demo }</code></td></tr>
+</tbody></table></div>
+
+<nav class="pager" aria-label="Pages voisines"><a href="contrats.html"><span>Précédent</span>Les contrats</a><a class="next" href="paiement.html"><span>Suivant</span>Le paiement x402</a></nav>
+</main>
+</div>
+<script src="site.js"></script><script src="flows.js"></script><script src="widgets.js"></script>
+</body>
+</html>
