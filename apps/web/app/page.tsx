@@ -14,16 +14,16 @@ const POINTS: { icon: LucideIcon; check: string; title: string; text: string; de
     icon: BadgeCheck,
     check: 'Identity',
     title: 'Verified human',
-    text: 'An EU identity wallet proves the owner is over 18 and in the EU. Only a salted Merkle root goes on-chain.',
+    text: 'An EU digital identity wallet proves attributes like Over 18 and EU region. Only yes or no predicates go on-chain, as a salted root, never the birth date or the country.',
     demo: (
       <>
         <Pill tone="in">
           <Check className="size-3" strokeWidth={2.8} aria-hidden="true" />
-          over18
+          Over 18
         </Pill>
         <Pill tone="in">
           <Check className="size-3" strokeWidth={2.8} aria-hidden="true" />
-          region EU
+          EU region
         </Pill>
         <span className="font-mono text-[12px] text-muted">root 0x9f2c...e41a</span>
       </>
@@ -33,12 +33,12 @@ const POINTS: { icon: LucideIcon; check: string; title: string; text: string; de
     icon: Tags,
     check: 'Attributes',
     title: 'Merchant requirements',
-    text: 'A merchant asks for attributes in its x402 402. The facilitator only settles for an agent that was delegated them.',
+    text: 'Each merchant chooses what it requires in its x402 402: Over 18 for age-restricted goods, EU region for EU-only services. The facilitator only settles for an agent that holds them.',
     demo: (
       <>
         <span className="font-mono text-[12px] font-[600] text-ink">402</span>
         <span className="text-[12.5px] text-muted">requires</span>
-        <Pill tone="accent">over18</Pill>
+        <Pill tone="accent">Over 18</Pill>
       </>
     ),
   },
@@ -58,16 +58,16 @@ const POINTS: { icon: LucideIcon; check: string; title: string; text: string; de
 ]
 
 const STEPS = [
-  ['Verify', 'The human presents their PID with OpenID4VP. The issuer keeps predicates only (over18, region) and writes a salted root to VouchRegistry.'],
-  ['Delegate', 'The human creates an AgentAccount with a policy, funds it, registers the agent in ERC-8004 and delegates only some attributes.'],
+  ['Verify', 'The human presents their PID with OpenID4VP. The issuer keeps yes or no predicates only (Over 18, EU region) and writes a salted root to VouchRegistry.'],
+  ['Delegate', 'The human creates an AgentAccount with a policy, funds it, registers the agent in ERC-8004 and picks which attributes this agent gets.'],
   ['Pay', 'The agent answers a 402 with a standard EIP-3009 authorization from its account. The USDC contract asks the account (ERC-1271), which checks the policy.'],
   ['Refuse', 'Over the cap, missing attribute, revoked: refused with the exact reason. Even a direct call to USDC that skips the facilitator reverts.'],
 ]
 
 const LIVE: { step: string; result: string; ok: boolean; tx?: string }[] = [
-  { step: 'Pay 5 USDC for an API that requires region EU', result: 'Paid', ok: true, tx: '0xb977de1a42c14d27a84c5d882e0250f4f532bbf446f550fa818d69160715a4f5' },
+  { step: 'Pay 5 USDC for an API that requires EU region', result: 'Paid', ok: true, tx: '0xb977de1a42c14d27a84c5d882e0250f4f532bbf446f550fa818d69160715a4f5' },
   { step: 'Pay 20 USDC with a 10 USDC cap', result: 'OVER_PER_TX_CAP', ok: false },
-  { step: 'Buy 18+ wine on Shopify, agent without over18', result: 'MISSING_ATTRIBUTE', ok: false },
+  { step: 'Buy 18+ wine on Shopify, agent without Over 18', result: 'MISSING_ATTRIBUTE', ok: false },
   { step: 'Buy the same wine, delegated agent', result: 'Paid, order #1011', ok: true, tx: '0xe44fae66bf75c6861607b4c3f2d09b11781c3566e0a137fbc88a38011e62a637' },
   { step: 'Pay after the human revoked the agent', result: 'REVOKED', ok: false },
   { step: 'Call USDC directly, no facilitator', result: 'Reverted on-chain', ok: false, tx: '0xaeb866c4fccee02a4bffe03f64a517c5dc83ded261eb5fdee7ff31d2efc2da5f' },
@@ -111,7 +111,7 @@ function Hero() {
             Permissioned x402 for AI agents on Arc
           </h1>
           <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.6] text-muted md:text-[19px]">
-            x402 says how an agent pays. Vouch says whether it may: the human proves who they are, delegates attributes and sets the rules, and the agent pays alone in USDC inside them.
+            x402 says how an agent pays. Vouch says whether it may: the human proves their attributes, picks which ones each agent gets and sets the rules, and the agent pays alone in USDC inside them.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <LinkButton href="/app" className="min-h-12 px-7">
@@ -123,12 +123,12 @@ function Hero() {
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[520px] pb-2" role="img" aria-label="An agent pass for a shopping agent with over18 and region EU, a 10 USDC cap per payment and a 30 USDC budget, and an x402 payment passing the identity, attributes and policy checks before it settles on Arc">
+        <div className="relative mx-auto w-full max-w-[520px] pb-2" role="img" aria-label="An agent pass for a shopping agent with Over 18 and EU region, a 10 USDC cap per payment and a 30 USDC budget, and an x402 payment passing the identity, attributes and policy checks before it settles on Arc">
           <ArcBackdrop />
           <div className="relative motion-safe:animate-[v-rise_700ms_var(--ease-out-soft)_both]">
             <AgentPass
               name="Shopping agent"
-              attributes={['over18', 'region EU']}
+              attributes={['Over 18', 'EU region']}
               cap="10 USDC"
               budget="30 USDC"
               status={{ text: 'Active', tone: 'in' }}
@@ -144,7 +144,7 @@ function Hero() {
 
 function Checks() {
   return (
-    <Section id="checks" title="Three checks before any USDC moves" intro="A plain x402 agent pays whoever asks. A Vouch agent only pays when the person behind it, the attributes it holds and its policy all agree.">
+    <Section id="checks" title="Three checks before any USDC moves" intro="A plain x402 agent pays whoever asks. A Vouch agent only pays when the person behind it is verified, it holds the attributes the merchant requires, and its policy allows it.">
       <ul className="grid overflow-hidden rounded-[24px] border border-line bg-surface shadow-[var(--shadow-card)] md:grid-cols-3">
         {POINTS.map(({ icon: Icon, check, title, text, demo }, i) => (
           <li key={title} className={cn('flex flex-col p-6 sm:p-7', i > 0 && 'border-t border-line md:border-l md:border-t-0')}>

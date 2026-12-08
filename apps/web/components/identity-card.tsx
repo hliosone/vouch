@@ -8,8 +8,10 @@ import { attestationCurrent, getSession, startSession, toIdentity, type Started 
 import { saveIdentity, type Identity } from '@/lib/store'
 import { Button, Card, HashChip, Pill, Row, Status } from './ui'
 
-const LABELS: Record<string, string> = { over18: 'Over 18', region: 'Region' }
-const show = (v: string) => (v === 'true' ? 'Yes' : v === 'false' ? 'No' : v)
+const LABELS: Record<string, string> = { over18: 'Over 18', region: 'EU region' }
+// Every attribute is a yes or no answer: over18 is true or false, region is EU or NON_EU.
+const show = (v: string) => (v === 'true' || v === 'EU' ? 'Yes' : v === 'false' || v === 'NON_EU' ? 'No' : v)
+const isNo = (v: string) => v === 'false' || v === 'NON_EU'
 
 export function IdentityCard({ human, identity, onIdentity }: { human: Address; identity?: Identity; onIdentity: (i: Identity) => void }) {
   const [session, setSession] = useState<Started>()
@@ -66,7 +68,7 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
         <div className="flex flex-col">
           <ul className="grid gap-2.5 sm:grid-cols-2">
             {Object.entries(identity.attributes).map(([k, v]) => {
-              const no = v === 'false'
+              const no = isNo(v)
               return (
                 <li key={k} className="flex items-center gap-3 rounded-[14px] border border-line bg-paper px-3.5 py-3">
                   <span
@@ -103,13 +105,22 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
       ) : session ? (
         <Pending url={session.link} />
       ) : (
-        <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start gap-5 sm:flex-row">
           <span className="grid size-14 shrink-0 place-items-center rounded-[16px] text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 10%, transparent)' }}>
             <IdCard className="size-7" strokeWidth={1.5} aria-hidden="true" />
           </span>
-          <div className="flex flex-col items-start gap-4">
-            <p className="text-[14.5px] leading-[1.55] text-muted">Prove you are over 18 with your EU wallet. Only predicates are kept, never your birthdate.</p>
-            <Button onClick={start}>Verify with EU wallet</Button>
+          <div className="flex min-w-0 flex-col items-start gap-3">
+            <p className="text-[16px] font-[720] text-ink">Prove your attributes with your EU digital identity wallet</p>
+            <div className="flex flex-wrap gap-2">
+              <Pill tone="accent">Over 18</Pill>
+              <Pill tone="accent">EU region</Pill>
+            </div>
+            <p className="text-[14px] leading-[1.55] text-muted">
+              Only yes or no answers go on-chain, as a salted root. Never your birth date or your country. Merchants choose which attributes they require, and you pick which ones each agent gets.
+            </p>
+            <Button className="mt-1" onClick={start}>
+              Verify with EU wallet
+            </Button>
           </div>
         </div>
       )}

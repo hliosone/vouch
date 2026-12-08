@@ -7,7 +7,7 @@ import { addressUrl, agentUrl, errorText } from '@/lib/chain'
 import type { Identity, SavedAgent } from '@/lib/store'
 import { useStep } from '@/lib/use-step'
 import { cn } from '@/lib/cn'
-import { AgentPass, type PassStatus } from './agent-pass'
+import { AgentPass, attrLabel, type PassStatus } from './agent-pass'
 import { Button, HashChip, Row, Status } from './ui'
 
 const usdc = (v: bigint) => `${formatUnits(v, 6)} USDC`
@@ -64,11 +64,7 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
     setTimeout(() => setCopied(false), 1500)
   }
 
-  // On the pass an attribute reads with its value when it has one: "region EU", but plain "over18".
-  const chip = (k: string) => {
-    const v = identity?.attributes[k]
-    return v && v !== 'true' ? `${k} ${v}` : k
-  }
+  const chip = (k: string) => attrLabel(k, identity?.attributes[k])
 
   const status = state && statusOf(state)
   const used = state && state.budget > 0n ? Math.min(100, Number((state.spent * 1000n) / state.budget) / 10) : 0
@@ -119,7 +115,7 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
                 <span className={status!.tone === 'in' ? 'text-in' : 'text-alert'}>{status!.text}</span>
               </Row>
               <Row label="Per payment cap">{usdc(state.perTxCap)}</Row>
-              <Row label="Delegated">{state.delegatedKeys.join(', ') || 'None'}</Row>
+              <Row label="Delegated">{state.delegatedKeys.map(chip).join(', ') || 'None'}</Row>
               <Row label="Agent ID">
                 {state.agentId === '0' ? (
                   <span className="text-muted">Not registered</span>
@@ -140,7 +136,7 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
             <div className="rounded-[16px] p-4 text-[14px]" style={{ background: 'color-mix(in srgb, var(--alert) 8%, transparent)' }}>
               <p className="flex items-start gap-2.5 font-[550] text-ink">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0 text-alert" strokeWidth={2} aria-hidden="true" />
-                You verified again, so {stale.join(', ')} must be delegated again for this attestation.
+                You verified again, so {stale.map(chip).join(', ')} must be delegated again for this attestation.
               </p>
               <Button variant="secondary" className="mt-3" onClick={onRedelegate} disabled={redelegate.tone === 'busy'}>
                 Delegate again
