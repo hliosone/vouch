@@ -1,7 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import type { AgentBundle } from "@vouch/core";
+import type { Attestation } from "./attestation.js";
 
 export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 config({ path: `${ROOT}.env`, quiet: true });
@@ -21,18 +23,32 @@ export function agentRole(value: string | undefined): AgentRole {
   return role as AgentRole;
 }
 
-const agentsDir = `${ROOT}.vouch/agents`;
-export const bundlePath = (role: AgentRole) => `${agentsDir}/${role}.json`;
+const VOUCH_DIR = `${ROOT}.vouch`;
+export const bundlePath = (role: AgentRole) => `${VOUCH_DIR}/agents/${role}.json`;
+const attestationPath = `${VOUCH_DIR}/attestation.json`;
 
-export function readBundle(role: AgentRole): AgentBundle {
+function readJson<T>(path: string): T | null {
   try {
-    return JSON.parse(readFileSync(bundlePath(role), "utf8")) as AgentBundle;
+    return JSON.parse(readFileSync(path, "utf8")) as T;
   } catch {
-    throw new Error(`no bundle at ${bundlePath(role)}, run: npm run setup -w @vouch/agent`);
+    return null;
   }
 }
 
-export function writeBundle(role: AgentRole, bundle: AgentBundle) {
-  mkdirSync(agentsDir, { recursive: true });
-  writeFileSync(bundlePath(role), `${JSON.stringify(bundle, null, 2)}\n`);
+function writeJson(path: string, data: unknown) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
 }
+
+export function readBundle(role: AgentRole): AgentBundle {
+  const bundle = readJson<AgentBundle>(bundlePath(role));
+  if (!bundle) throw new Error(`no bundle at ${bundlePath(role)}, run: npm run setup -w @vouch/agent`);
+  return bundle;
+}
+
+export const findBundle = (role: AgentRole) => readJson<AgentBundle>(bundlePath(role));
+export const writeBundle = (role: AgentRole, bundle: AgentBundle) => writeJson(bundlePath(role), bundle);
+
+// The salts only exist in the issuer response, so setup keeps them to reuse a still valid attestation.
+export const readAttestation = () => readJson<Attestation>(attestationPath);
+export const writeAttestation = (a: Attestation) => writeJson(attestationPath, a);
