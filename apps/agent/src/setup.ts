@@ -24,7 +24,7 @@ async function attestation(client: HumanClient): Promise<Attestation> {
   }
   const issuer = process.env.ISSUER_URL ?? "http://localhost:4022";
   console.log(`attestation: asking ${issuer} for ${human}`);
-  const a = await requestAttestation(issuer, human, { onLink: (link) => console.log(`  present your PID: ${link}`) });
+  const a = await requestAttestation(issuer, human, (message) => client.signMessage({ message }), { onLink: (link) => console.log(`  present your PID: ${link}`) });
   console.log(`  attested: ${ARC.explorer}/tx/${a.attestTx}`);
   writeAttestation(a);
   return a;

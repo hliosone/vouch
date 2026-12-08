@@ -7,7 +7,7 @@ import { need } from "./env.js";
 /** Wallet of the human (HUMAN_PK) on Arc Testnet. */
 export function humanClient() {
   const account = privateKeyToAccount(need("HUMAN_PK") as Hex);
-  return createWalletClient({ account, chain: arcTestnet, transport: http(ARC.rpc) }).extend(publicActions);
+  return createWalletClient({ account, chain: arcTestnet, transport: http(process.env.ARC_RPC_URL || ARC.rpc) }).extend(publicActions);
 }
 export type HumanClient = ReturnType<typeof humanClient>;
 

@@ -1,6 +1,7 @@
 // HTTP API: POST /sessions (signed by the human), GET /sessions/:id, GET /health. Plain node:http, CORS open for the web app.
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { isAddress, isHex, verifyMessage, type Address, type Hex } from "viem";
+import { attestationMessage } from "@vouch/core";
 import type { createSessions } from "./sessions.js";
 
 type Sessions = ReturnType<typeof createSessions>;
@@ -8,8 +9,7 @@ type Sessions = ReturnType<typeof createSessions>;
 const MAX_AGE_S = 300;
 const MAX_SKEW_S = 60;
 
-/** The EIP-191 message the human signs so nobody can start an attestation for an address they do not control. */
-export const attestationMessage = (human: string, issuedAt: number) => `Vouch attestation for ${human} at ${issuedAt}`;
+export { attestationMessage };
 
 type SessionRequest = { human?: unknown; signature?: unknown; issuedAt?: unknown } | null;
 

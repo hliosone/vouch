@@ -1,6 +1,7 @@
 // Client for the issuer service (apps/issuer, port 4022). Shapes follow apps/issuer/src/sessions.ts.
-import { leafHash, type Disclosure } from '@vouch/core'
+import { attestationMessage, leafHash, type Disclosure } from '@vouch/core'
 import type { Address, Hex } from 'viem'
+import { wallet } from './chain'
 import { config } from './config'
 import type { Identity } from './store'
 
@@ -16,11 +17,14 @@ async function json<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>
 }
 
+/** The issuer only attests an address whose owner signs the attestation message. */
 export async function startSession(human: Address): Promise<Started> {
+  const issuedAt = Math.floor(Date.now() / 1000)
+  const signature = await wallet().signMessage({ account: human, message: attestationMessage(human, issuedAt) })
   const res = await fetch(`${config.issuerUrl}/sessions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ human }),
+    body: JSON.stringify({ human, issuedAt, signature }),
   })
   return json<Started>(res)
 }

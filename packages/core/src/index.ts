@@ -121,6 +121,9 @@ export type VouchRequirement = { requiredAttributes: Record<string, string> };
 /** In PaymentPayload.extensions.vouch: the agent's ERC-8004 id and the disclosures it was delegated. */
 export type VouchPayload = { agentId: string; disclosures: Disclosure[] };
 
+/** EIP-191 message the human signs to start an attestation, so nobody can attest an address they do not control. */
+export const attestationMessage = (human: string, issuedAt: number) => `Vouch attestation for ${human} at ${issuedAt}`;
+
 /** What the human hands to an agent. The agent key stays in .env. */
 export type AgentBundle = { account: Address; agentId: string; signer: Address; disclosures: Disclosure[] };
 
