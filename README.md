@@ -18,12 +18,13 @@ enforced off-chain. Merchants that must sell only to adults or only within the E
 |---|---|---|
 | Issuer | Verifies a PID over OpenID4VP with the EU reference verifier (or a labelled demo identity), keeps predicates only (`over18`, `region`), writes a salted Merkle root on-chain | `apps/issuer` |
 | VouchRegistry | One opaque attestation root per human | `contracts/src/VouchRegistry.sol` |
+| AgentAccountFactory V1, V2 | Deploy agent accounts. V2 `setup()` does it in one transaction: ERC-8004 registration, account, funding by EIP-2612 permit, identity link | `contracts/src/AgentAccountFactory*.sol` |
 | AgentAccount | The agent's smart account. Owner = human, signer = agent key. ERC-1271 `isValidSignature` accepts a USDC EIP-3009 authorization only within the policy: cap per payment, budget, payees, expiry, revocation | `contracts/src/AgentAccount.sol` |
 | ERC-8004 | The agent's identity (already deployed on Arc), owned by the human, pointing to its account | `0x8004A818...BD9e` |
 | Facilitator | Fork of the x402 reference facilitator (Apache-2.0), extended with hooks that check policy, identity, attestation and delegated attributes before verify and settle | `apps/facilitator` |
 | Merchant, Shopify | x402 resources whose 402 lists the required attributes; Shopify marks the order paid with the Arc transaction | `apps/merchant`, `apps/shopify` |
-| Agent | x402 client that pays from its AgentAccount and discloses only the attributes a merchant asks for | `apps/agent` |
-| Dashboard | Verify, create and fund the agent, delegate, revoke, see activity | `apps/web` |
+| Agent | x402 client that pays from its AgentAccount and discloses only the attributes a merchant asks for; also an MCP server (`list_offers`, `agent_status`, `use_agent_bundle`, `pay`) so an AI assistant pays through Vouch without ever holding the key | `apps/agent` |
+| Dashboard | Verify (EUDI or demo identity), create the agent in one transaction, delegate or take back attributes, edit rules, fund, revoke, see activity, with a guide before every wallet prompt | `apps/web` |
 
 Only a salted root goes on-chain: no name, birth date or country. The interface between all parts is [SPEC.md](SPEC.md).
 
@@ -76,7 +77,7 @@ sequenceDiagram
   participant W as EUDI wallet
   participant R as VouchRegistry
   H->>I: POST /sessions (human, EIP-191 signature)
-  I->>V: presentation request (DCQL: birthdate, nationalities; issuer_chain)
+  I->>V: presentation request (DCQL birthdate and nationalities, issuer_chain)
   I-->>H: QR (openid4vp:// link)
   W->>V: vp_token (SD-JWT, selective disclosure)
   I->>V: poll until verified
@@ -174,7 +175,8 @@ Merchants sell to agents from the store they already run. `apps/shopify` is a pa
 
 - VouchRegistry [0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac](https://explorer.testnet.arc.io/address/0xa513734e1413cac19ecbdb4bc4a2d71dfee47dac)
 - AgentAccountFactory [0x6a0cd6ded952d73f5026f4eb6cb2cfef6d8b944a](https://explorer.testnet.arc.io/address/0x6a0cd6ded952d73f5026f4eb6cb2cfef6d8b944a)
-- A full run (paid, OVER_PER_TX_CAP, MISSING_ATTRIBUTE, Shopify order paid, REVOKED, direct USDC call reverted): [docs/EVIDENCE.md](docs/EVIDENCE.md)
+- AgentAccountFactoryV2 [0x002ab49488807155eaf96ed1703a20f0b052b5d9](https://explorer.testnet.arc.io/address/0x002ab49488807155eaf96ed1703a20f0b052b5d9)
+- Every live run (CLI, dashboard with MetaMask, real EUDI credential from a Paradym wallet, one-transaction setup): [docs/EVIDENCE.md](docs/EVIDENCE.md)
 
 Contracts were written, tested, audited and deployed with Arc Studio through its CLI ([contracts/README.md](contracts/README.md)).
 
@@ -187,6 +189,11 @@ scripts/dev.sh              # all services, then open http://localhost:3000
 ```
 
 Tests: [docs/TESTING.md](docs/TESTING.md). Deployment: [docs/DEPLOY.md](docs/DEPLOY.md). Demo script: [docs/DEMO.md](docs/DEMO.md).
+Full documentation site (flows, contracts, every dashboard click): `docs/site/index.html`, served with
+`cd docs/site && python3 -m http.server 4174`.
+
+AI assistant: `.mcp.json` registers the Vouch MCP server for Claude Code in this folder; for Claude Desktop, point
+`mcpServers.vouch` at `node node_modules/tsx/dist/cli.mjs apps/agent/src/mcp.ts` with absolute paths.
 
 ## Design notes
 
