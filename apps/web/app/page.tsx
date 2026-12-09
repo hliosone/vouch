@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ShopifySection } from '@/components/shopify-section'
 import { BadgeCheck, Check, ExternalLink, ScrollText, Tags, X, type LucideIcon } from 'lucide-react'
 import { AgentPass } from '@/components/agent-pass'
 import { ArcDivider, SiteFooter, SiteHeader } from '@/components/site-chrome'
@@ -261,6 +262,8 @@ export default function Landing() {
         <Checks />
         <ArcDivider />
         <Steps />
+        <ArcDivider />
+        <ShopifySection />
         <ArcDivider />
         <Live />
       </main>

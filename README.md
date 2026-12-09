@@ -27,6 +27,20 @@ enforced off-chain. Merchants that must sell only to adults or only within the E
 
 Only a salted root goes on-chain: no name, birth date or country. The interface between all parts is [SPEC.md](SPEC.md).
 
+## Shopify plugin
+
+Merchants sell to agents from the store they already run. `apps/shopify` is a pay service for any Shopify store:
+
+1. **A rule per product.** The product admin gets a pinned "Vouch required attributes" metafield
+   (`vouch.attributes`): `{"over18":"true"}` for wine, `{"region":"EU"}` for an EU-only eSIM, empty for no rule.
+2. **Agents buy over x402.** `GET /x402/buy?variant=<id>` answers 402 with the variant price in USDC and the product
+   rule in `accepts[].extra.vouch`. The facilitator checks policy, identity, attestation and attributes, then settles.
+3. **The order is marked paid.** A draft order is completed as paid, with the Arc transaction link in its note and a
+   `vouch.tx_hash` metafield.
+
+`npx tsx apps/shopify/src/seed.ts` creates the demo products and the metafield definition. Live: orders #1011 to
+#1015 on the demo store were paid by agents on Arc Testnet ([docs/EVIDENCE.md](docs/EVIDENCE.md)).
+
 ## Try it
 
 - Site and dashboard: https://web-production-8134e2cc.up.railway.app (MetaMask on Arc Testnet; real EUDI wallet or the demo identity)
