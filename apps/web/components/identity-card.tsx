@@ -6,6 +6,7 @@ import type { Address } from 'viem'
 import { txUrl, errorText } from '@/lib/chain'
 import { attestationCurrent, getSession, startSession, toIdentity, type Started } from '@/lib/issuer'
 import { saveIdentity, type Identity } from '@/lib/store'
+import { guided, useSignGuide } from './sign-guide'
 import { Button, Card, HashChip, Pill, Row, Status } from './ui'
 
 const LABELS: Record<string, string> = { over18: 'Over 18', region: 'EU region' }
@@ -17,16 +18,24 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
   const [session, setSession] = useState<Started>()
   const [error, setError] = useState<string>()
   const [current, setCurrent] = useState(true)
+  const guide = useSignGuide()
 
   // Another verification for this address (dashboard elsewhere, CLI) replaces the root and voids these disclosures.
   useEffect(() => {
     if (identity) attestationCurrent(human, identity.root).then(setCurrent).catch(() => setCurrent(true))
   }, [human, identity])
 
-  const start = async (demo = false) => {
+  const start = async (title: string, demo = false) => {
     setError(undefined)
+    const g = guide.start(title, [
+      {
+        kind: 'signature',
+        title: 'Sign the attestation request',
+        detail: 'Proves you own this address so the issuer can attest it. Nothing is spent and no transaction is sent.',
+      },
+    ])
     try {
-      setSession(await startSession(human, demo))
+      setSession(await guided(g, (onStep) => startSession(human, demo, onStep)))
     } catch (e) {
       setError(errorText(e))
     }
@@ -98,7 +107,7 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
               This attestation is no longer the one on-chain. Verify again.
             </p>
           )}
-          <Button variant="secondary" className="mt-4 self-start" onClick={() => start()}>
+          <Button variant="secondary" className="mt-4 self-start" onClick={() => start('Verify again')}>
             Verify again
           </Button>
         </div>
@@ -119,8 +128,8 @@ export function IdentityCard({ human, identity, onIdentity }: { human: Address; 
               Only yes or no answers go on-chain, as a salted root. Never your birth date or your country. Merchants choose which attributes they require, and you pick which ones each agent gets.
             </p>
             <div className="mt-1 flex flex-wrap gap-2">
-              <Button onClick={() => start()}>Verify with EU wallet</Button>
-              <Button variant="secondary" onClick={() => start(true)}>No EUDI wallet? Use a demo identity</Button>
+              <Button onClick={() => start('Verify with EU wallet')}>Verify with EU wallet</Button>
+              <Button variant="secondary" onClick={() => start('Use a demo identity', true)}>No EUDI wallet? Use a demo identity</Button>
             </div>
           </div>
         </div>

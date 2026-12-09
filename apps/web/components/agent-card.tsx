@@ -10,6 +10,7 @@ import { useStep } from '@/lib/use-step'
 import { AccountView } from './account-view'
 import { AgentPass, attrLabel } from './agent-pass'
 import { PayeesInput } from './payees-input'
+import { guided, useSignGuide } from './sign-guide'
 import { Button, Card, Field, Input, Pill, Status } from './ui'
 
 export function AgentCard({ human, identity, agent, onAgent }: { human: Address; identity?: Identity; agent?: SavedAgent; onAgent: (a: SavedAgent) => void }) {
@@ -20,6 +21,7 @@ export function AgentCard({ human, identity, agent, onAgent }: { human: Address;
   const picked = keys.filter((k) => !off.includes(k))
   const [create, runCreate] = useStep()
   const [tick, setTick] = useState(0)
+  const guide = useSignGuide()
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value })
   const toggle = (k: string) => setOff(off.includes(k) ? off.filter((x) => x !== k) : [...off, k])
@@ -29,7 +31,21 @@ export function AgentCard({ human, identity, agent, onAgent }: { human: Address;
     runCreate('Sign the permit, then confirm the transaction...', async () => {
       if (!isAddress(form.signer)) throw new Error('Signer must be an address')
       const leaves = picked.map((k) => identity!.leaves[k])
-      const { account, agentId } = await setupAgent(human, form.signer, { ...form, payees }, leaves, form.amount)
+      const signer = form.signer // narrowed to an address above; the callback below loses the narrowing
+      const n = form.amount
+      const g = guide.start('Create agent', [
+        {
+          kind: 'signature',
+          title: `Allow funding of ${n} USDC`,
+          detail: `Free EIP-2612 permit: lets the Vouch factory move exactly ${n} USDC from your wallet into the new agent account. Valid 15 minutes.`,
+        },
+        {
+          kind: 'transaction',
+          title: 'Create the agent',
+          detail: 'Transaction to AgentAccountFactoryV2.setup: deploys the smart account with your rules, funds it, registers its ERC-8004 identity and gives you the NFT.',
+        },
+      ])
+      const { account, agentId } = await guided(g, (onStep) => setupAgent(human, signer, { ...form, payees }, leaves, form.amount, onStep))
       const a: SavedAgent = { account, signer: form.signer, agentId, delegatedKeys: picked, funded: form.amount }
       saveAgent(human, a)
       onAgent(a)

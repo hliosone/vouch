@@ -19,8 +19,9 @@ async function json<T>(res: Response): Promise<T> {
 
 /** The issuer only attests an address whose owner signs the attestation message. */
 /** `demo` asks for the labelled demo identity, for people without an EUDI wallet. */
-export async function startSession(human: Address, demo = false): Promise<Started> {
+export async function startSession(human: Address, demo = false, onStep?: (i: number) => void): Promise<Started> {
   const issuedAt = Math.floor(Date.now() / 1000)
+  onStep?.(0)
   const signature = await wallet().signMessage({ account: human, message: attestationMessage(human, issuedAt) })
   const res = await fetch(`${config.issuerUrl}/sessions`, {
     method: 'POST',

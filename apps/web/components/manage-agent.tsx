@@ -1,9 +1,10 @@
 'use client'
 import { useState } from 'react'
-import { formatUnits, type Address } from 'viem'
-import { fundAccount, updatePolicy, withdrawFunds, type AccountState } from '@/lib/account'
+import { formatUnits, parseUnits, type Address } from 'viem'
+import { fundAccount, needsApproval, updatePolicy, withdrawFunds, type AccountState } from '@/lib/account'
 import { useStep } from '@/lib/use-step'
 import { PayeesInput } from './payees-input'
+import { guided, useSignGuide, type Step } from './sign-guide'
 import { Button, Field, Input, Status } from './ui'
 
 const usdc = (v: bigint) => formatUnits(v, 6)
@@ -17,22 +18,54 @@ export function ManageAgent({ human, account, state, onDone }: { human: Address;
   const [rules, runRules] = useStep()
   const [funds, runFunds] = useStep()
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value })
+  const guide = useSignGuide()
 
   const onSave = () =>
     runRules('Saving rules...', async () => {
-      await updatePolicy(human, account, { ...form, payees })
+      const merchants = `${payees.length} allowed merchant${payees.length === 1 ? '' : 's'}`
+      const g = guide.start('Save rules', [
+        {
+          kind: 'transaction',
+          title: 'Save the new rules',
+          detail: `Transaction to your agent account (setPolicy): ${form.perTxCap} USDC per payment cap, ${form.budget} USDC budget, valid ${form.expiryHours} hours from now, ${merchants}. No funds move.`,
+        },
+      ])
+      await guided(g, (onStep) => updatePolicy(human, account, { ...form, payees }, onStep))
       onDone()
       return 'Rules updated'
     })
   const onFund = () =>
     runFunds(`Adding ${amount} USDC...`, async () => {
-      await fundAccount(human, account, amount, state.budget)
+      // Same allowance rule as fundAccount: approve up to the budget, or the amount when it is larger.
+      const value = parseUnits(amount, 6)
+      const upTo = usdc(state.budget > value ? state.budget : value)
+      const steps: Step[] = []
+      if (await needsApproval(human, account, amount))
+        steps.push({
+          kind: 'transaction',
+          title: `Allow the agent account to receive up to ${upTo} USDC`,
+          detail: `USDC approve: the agent account may pull up to ${upTo} USDC from your wallet, only when you add funds. Asked once, until that allowance is used up.`,
+        })
+      steps.push({
+        kind: 'transaction',
+        title: `Move ${amount} USDC into the agent account`,
+        detail: `Transaction to your agent account (fund): pulls ${amount} USDC from your wallet. The agent can spend it only within its rules.`,
+      })
+      const g = guide.start('Add funds', steps)
+      await guided(g, (onStep) => fundAccount(human, account, amount, state.budget, onStep))
       onDone()
       return `Added ${amount} USDC`
     })
   const onWithdraw = () =>
     runFunds(`Withdrawing ${amount} USDC...`, async () => {
-      await withdrawFunds(human, account, amount)
+      const g = guide.start('Withdraw', [
+        {
+          kind: 'transaction',
+          title: `Withdraw ${amount} USDC`,
+          detail: `Transaction to your agent account (withdraw): sends ${amount} USDC from the agent account back to your wallet.`,
+        },
+      ])
+      await guided(g, (onStep) => withdrawFunds(human, account, amount, onStep))
       onDone()
       return `Withdrew ${amount} USDC`
     })

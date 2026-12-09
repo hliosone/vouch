@@ -9,6 +9,7 @@ import { useStep } from '@/lib/use-step'
 import { cn } from '@/lib/cn'
 import { AgentPass, attrLabel, type PassStatus } from './agent-pass'
 import { ManageAgent } from './manage-agent'
+import { guided, useSignGuide } from './sign-guide'
 import { Button, HashChip, Row, Status } from './ui'
 
 const usdc = (v: bigint) => `${formatUnits(v, 6)} USDC`
@@ -25,6 +26,7 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
   const [toggle, runToggle] = useStep()
   const [redelegate, runRedelegate] = useStep()
   const [copied, setCopied] = useState(false)
+  const guide = useSignGuide()
 
   const load = useCallback(async () => {
     try {
@@ -43,7 +45,13 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
 
   const onToggle = () =>
     runToggle(state!.revoked ? 'Restoring...' : 'Revoking...', async () => {
-      await setRevoked(human, agent.account, !state!.revoked)
+      const restore = state!.revoked
+      const g = guide.start(restore ? 'Restore' : 'Revoke', [
+        restore
+          ? { kind: 'transaction', title: 'Restore the agent', detail: 'Transaction to your agent account (setRevoked): the agent can pay again, within its rules. No funds move.' }
+          : { kind: 'transaction', title: 'Revoke the agent', detail: 'Transaction to your agent account (setRevoked): it refuses every payment until you restore it. Funds stay in the account.' },
+      ])
+      await guided(g, (onStep) => setRevoked(human, agent.account, !restore, onStep))
       await load()
       return state!.revoked ? 'Restored' : 'Revoked'
     })
@@ -56,7 +64,12 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
 
   const onDelegation = (key: string, on: boolean) =>
     runEdit(on ? `Delegating ${key}...` : `Taking back ${key}...`, async () => {
-      await setDelegation(human, agent.account, identity!.leaves[key]!, on)
+      const g = guide.start(on ? `Delegate ${chip(key)}` : `Take back ${chip(key)}`, [
+        on
+          ? { kind: 'transaction', title: `Delegate ${chip(key)} to the agent`, detail: `Transaction to your agent account (setDelegated): the agent can prove ${chip(key)} to merchants. Only a yes or no proof, never your data. No funds move.` }
+          : { kind: 'transaction', title: `Take ${chip(key)} back`, detail: `Transaction to your agent account (setDelegated): the agent can no longer prove ${chip(key)} to merchants. No funds move.` },
+      ])
+      await guided(g, (onStep) => setDelegation(human, agent.account, identity!.leaves[key]!, on, onStep))
       const next = on ? [...new Set([...chosen, key])] : chosen.filter((k) => k !== key)
       setChosen(next)
       saveAgent(human, { ...agent, delegatedKeys: next })
@@ -66,7 +79,15 @@ export function AccountView({ human, agent, identity, refresh }: { human: Addres
 
   const onRedelegate = () =>
     runRedelegate('Delegating...', async () => {
-      await delegateLeaves(human, agent.account, stale.map((k) => identity!.leaves[k]!))
+      const g = guide.start(
+        'Delegate again',
+        stale.map((k) => ({
+          kind: 'transaction' as const,
+          title: `Delegate ${chip(k)} again`,
+          detail: `Transaction to your agent account (setDelegated): links ${chip(k)} from your new attestation, so the agent can prove it again. No funds move.`,
+        })),
+      )
+      await guided(g, (onStep) => delegateLeaves(human, agent.account, stale.map((k) => identity!.leaves[k]!), onStep))
       await load()
       return 'Delegated'
     })

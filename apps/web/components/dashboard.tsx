@@ -7,6 +7,7 @@ import { ActivityCard } from './activity-card'
 import { AgentCard } from './agent-card'
 import { AgentPass } from './agent-pass'
 import { IdentityCard } from './identity-card'
+import { SignGuideProvider } from './sign-guide'
 import { SiteHeader } from './site-chrome'
 import { Button, HashChip, NetworkPill, Status } from './ui'
 
@@ -58,7 +59,7 @@ export function Dashboard() {
   const onIdentity = useCallback((i: Identity) => setIdentity(i), [])
 
   return (
-    <>
+    <SignGuideProvider>
       <SiteHeader>
         <NetworkPill compact />
         {human ? (
@@ -120,6 +121,6 @@ export function Dashboard() {
           </>
         )}
       </main>
-    </>
+    </SignGuideProvider>
   )
 }

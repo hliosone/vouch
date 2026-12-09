@@ -129,6 +129,15 @@
     opacity: 0.35;
   }
 }
+/* The current step of the signing guide: a soft ring that grows and fades. */
+@keyframes v-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
 
 /* The x402 strip in the hero: the track fills left to right, each node lights as it passes, then it all clears the
    same way. One 7 s loop. Without motion the strip shows its final state: every check passed, paid on Arc. */

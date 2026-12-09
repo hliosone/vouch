@@ -32,7 +32,7 @@ const noncesAbi = [{ type: 'function', name: 'nonces', stateMutability: 'view', 
  * One-transaction setup through AgentAccountFactoryV2 (same flow as apps/agent/src/quick-setup.ts): a free EIP-2612
  * permit signature for the funding amount, then setup() creates, funds and registers the account in ERC-8004.
  */
-export async function setupAgent(human: Address, signer: Address, p: PolicyInput, leaves: Hex[], amount: string): Promise<{ account: Address; agentId: string }> {
+export async function setupAgent(human: Address, signer: Address, p: PolicyInput, leaves: Hex[], amount: string, onStep?: (i: number) => void): Promise<{ account: Address; agentId: string }> {
   if (!config.factoryV2) throw new Error('NEXT_PUBLIC_AGENT_FACTORY_V2 is not set')
   const factory = config.factoryV2
   const value = usdc(amount)
@@ -42,12 +42,14 @@ export async function setupAgent(human: Address, signer: Address, p: PolicyInput
   const policy = { perTxCap: usdc(p.perTxCap), budget: usdc(p.budget), expiresAt, payees: p.payees }
   const w = wallet()
   const nonce = await publicClient.readContract({ address: ARC.usdc, abi: noncesAbi, functionName: 'nonces', args: [human] })
+  onStep?.(0)
   const sig = parseSignature(
     await w.signTypedData({ account: human, domain: USDC_DOMAIN, types: permitTypes, primaryType: 'Permit', message: { owner: human, spender: factory, value, nonce, deadline } }),
   )
   const v = sig.v !== undefined ? Number(sig.v) : sig.yParity + 27
   // The account address is only known inside setup(), so the card holds a name; the factory's "vouch.account" metadata binds it.
   const uri = `data:application/json;base64,${btoa(JSON.stringify({ name: 'Vouch agent' }))}`
+  onStep?.(1)
   const hash = await w.writeContract({
     account: human,
     chain: arc,
@@ -66,15 +68,24 @@ export async function setupAgent(human: Address, signer: Address, p: PolicyInput
  * ERC-20 funding needs an allowance, then fund() pulls it. When the allowance is short we approve up to `approveUpTo`
  * (the budget), so later top-ups are a single transaction.
  */
-export async function fundAccount(human: Address, account: Address, amount: string, approveUpTo = 0n) {
+export async function fundAccount(human: Address, account: Address, amount: string, approveUpTo = 0n, onStep?: (i: number) => void) {
   const value = usdc(amount)
   const w = wallet()
   const allowance = await publicClient.readContract({ address: ARC.usdc, abi: erc20Abi, functionName: 'allowance', args: [human, account] })
+  let step = 0
   if (allowance < value) {
     const approve = approveUpTo > value ? approveUpTo : value
+    onStep?.(step++)
     await confirm(await w.writeContract({ account: human, chain: arc, address: ARC.usdc, abi: erc20Abi, functionName: 'approve', args: [account, approve] }))
   }
+  onStep?.(step)
   await confirm(await w.writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'fund', args: [value] }))
+}
+
+/** Whether fundAccount will ask for an approve first, so the UI can list the steps before calling it. */
+export async function needsApproval(human: Address, account: Address, amount: string): Promise<boolean> {
+  const allowance = await publicClient.readContract({ address: ARC.usdc, abi: erc20Abi, functionName: 'allowance', args: [human, account] })
+  return allowance < usdc(amount)
 }
 
 /** ERC-8004: register (the NFT goes to the human), link the account in metadata, then store the id on the account. */
@@ -93,31 +104,36 @@ export async function registerIdentity(human: Address, account: Address): Promis
 }
 
 /** After a new attestation the root changes, so the account must hold the new leaves of the same attributes. */
-export async function delegateLeaves(human: Address, account: Address, leaves: Hex[]) {
+export async function delegateLeaves(human: Address, account: Address, leaves: Hex[], onStep?: (i: number) => void) {
   const w = wallet()
-  for (const leaf of leaves) {
+  for (const [i, leaf] of leaves.entries()) {
+    onStep?.(i)
     await confirm(await w.writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setDelegated', args: [leaf, true] }))
   }
 }
 
 /** Gives or takes back one attribute: the account only accepts disclosures whose leaf it holds. */
-export async function setDelegation(human: Address, account: Address, leaf: Hex, on: boolean) {
+export async function setDelegation(human: Address, account: Address, leaf: Hex, on: boolean, onStep?: (i: number) => void) {
+  onStep?.(0)
   await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setDelegated', args: [leaf, on] }))
 }
 
 /** Replaces the whole policy; expiry restarts from now. Owner only, one transaction. */
-export async function updatePolicy(human: Address, account: Address, p: PolicyInput) {
+export async function updatePolicy(human: Address, account: Address, p: PolicyInput, onStep?: (i: number) => void) {
   const expiresAt = BigInt(Math.floor(Date.now() / 1000) + Number(p.expiryHours) * 3600)
   const policy = { perTxCap: usdc(p.perTxCap), budget: usdc(p.budget), expiresAt, payees: p.payees }
+  onStep?.(0)
   await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setPolicy', args: [policy] }))
 }
 
 /** Sends USDC from the account back to the human. */
-export async function withdrawFunds(human: Address, account: Address, amount: string) {
+export async function withdrawFunds(human: Address, account: Address, amount: string, onStep?: (i: number) => void) {
+  onStep?.(0)
   await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'withdraw', args: [usdc(amount)] }))
 }
 
-export async function setRevoked(human: Address, account: Address, on: boolean) {
+export async function setRevoked(human: Address, account: Address, on: boolean, onStep?: (i: number) => void) {
+  onStep?.(0)
   await confirm(await wallet().writeContract({ account: human, chain: arc, address: account, abi: agentAccountAbi, functionName: 'setRevoked', args: [on] }))
 }
 
