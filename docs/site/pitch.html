@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vouch en 5 minutes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Montserrat:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#0a0d14);--card:light-dark(#fff,#121722);--ink:light-dark(#0b1020,#eef2fa);--muted:light-dark(#5d6577,#97a0b3);--line:light-dark(#dde2ec,#232a38);--blue:light-dark(#1f5bff,#6f9bff);--ok:light-dark(#0f7a5c,#4cc29b);--ko:light-dark(#c2361f,#f0745c);--chain:light-dark(#16244a,#9db4f0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:40px 18px 80px}
+h1{font:700 clamp(32px,5vw,44px)/1.1 Montserrat,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+h2{font:700 22px/1.2 Montserrat,sans-serif;margin:44px 0 14px}
+.lede{font-size:18px;color:var(--muted);margin:0}
+.one{margin-top:22px;padding:16px 18px;border-left:4px solid var(--blue);background:var(--card);border-radius:0 14px 14px 0;font-size:17px}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps>li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px 58px;position:relative;margin-bottom:12px}
+ol.steps>li::before{content:counter(s);position:absolute;left:16px;top:16px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+.t{font-weight:700;font-size:17px}
+.row{display:grid;grid-template-columns:86px 1fr;gap:4px 10px;margin-top:8px;font-size:15px}
+.row b{color:var(--muted);font-weight:600}
+code{font:13.5px ui-monospace,Menlo,monospace;background:color-mix(in srgb,var(--blue) 9%,transparent);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13.5px}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+ul{padding-left:20px}li{margin-bottom:6px}
+a{color:var(--blue)}
+</style>
+</head>
+<body><main>
+
+<h1>Vouch en 5 minutes</h1>
+<p class="lede">Ce qu'on a construit, et ce qui se passe à chaque étape de la démo.</p>
+<p class="one"><b>L'idée :</b> x402 permet à un agent IA de payer, mais sa clé peut tout payer à n'importe qui. Vouch ajoute la permission : l'humain prouve qui il est, prête certains attributs à son agent et fixe ses règles. L'agent paie seul, et tout ce qui sort des règles est refusé, jusque dans le contrat.</p>
+
+<h2>Ce qu'on a créé</h2>
+<ul>
+<li><b>3 contrats sur Arc</b>, faits par Arc Studio : <code>VouchRegistry</code> (les preuves d'identité chiffrées), <code>AgentAccountFactory</code> V1 et V2 (crée les comptes d'agents), <code>AgentAccount</code> (un compte par agent, qui applique les règles).</li>
+<li><b>Un facilitator x402</b> : le serveur de référence x402, forké et étendu avec les contrôles Vouch. C'est lui qui règle les paiements.</li>
+<li><b>Un issuer d'identité</b> : vérifie ton wallet européen (EUDI) via le verifier officiel de l'UE.</li>
+<li><b>Un plugin Shopify</b> et une API marchand de démo, qui exigent des attributs par produit.</li>
+<li><b>Un dashboard</b> pour l'humain, et un <b>serveur MCP</b> pour qu'un agent IA (Claude) paie avec Vouch.</li>
+</ul>
+
+<h2>La démo, étape par étape</h2>
+<ol class="steps">
+<li><div class="t">Tu prouves tes attributs</div>
+<div class="row"><b>Tu fais</b><span>Verify with EU wallet, tu scannes avec Paradym.</span>
+<b>Il se passe</b><span>L'issuer fait vérifier ton PID par le verifier de l'UE, garde juste des oui/non (Over 18, EU region) et jette le reste.</span>
+<b>Contrat</b><span><code>VouchRegistry.attest(toi, racine, expiration)</code> : seule une empreinte chiffrée va sur Arc.</span></div></li>
+
+<li><div class="t">Tu crées ton agent</div>
+<div class="row"><b>Tu fais</b><span>Create agent : une signature gratuite, puis une transaction.</span>
+<b>Il se passe</b><span>La signature autorise exactement le montant à verser. La transaction fait tout le reste d'un coup.</span>
+<b>Contrat</b><span><code>AgentAccountFactoryV2.setup(...)</code> : inscrit l'agent dans ERC-8004, déploie son <code>AgentAccount</code> avec tes règles (10 par paiement, 30 de budget, marchands, expiration), le finance, et te donne le NFT d'identité.</span></div></li>
+
+<li><div class="t">L'agent regarde ce qu'il peut acheter</div>
+<div class="row"><b>Tu dis</b><span>À Claude : "Qu'est-ce que tu peux acheter ?"</span>
+<b>Il se passe</b><span>Claude appelle l'outil <code>list_offers</code> du serveur MCP. Il n'a jamais la clé de l'agent, seulement 3 outils.</span></div></li>
+
+<li><div class="t">L'agent achète le vin <span class="ok">payé</span></div>
+<div class="row"><b>Tu dis</b><span>"Achète-moi le Pinot Noir."</span>
+<b>Il se passe</b><span>Shopify répond 402 : 4,50 USDC, Over 18 exigé. L'agent signe un paiement USDC au nom de son compte et joint la preuve Over 18. Le facilitator vérifie, puis règle.</span>
+<b>Contrat</b><span><code>USDC.transferWithAuthorization(...)</code> ; l'USDC demande à ton compte <code>isValidSignature</code>, qui vérifie la clé et les règles. La commande Shopify passe en payée avec le lien de la transaction.</span></div></li>
+
+<li><div class="t">L'agent achète l'eSIM UE <span class="ko">refusé</span></div>
+<div class="row"><b>Il se passe</b><span>Le produit exige EU region, ta nationalité n'est pas UE : <code>MISSING_ATTRIBUTE</code>. Aucune transaction.</span></div></li>
+
+<li><div class="t">L'agent prend le rapport à 20 USDC <span class="ko">refusé</span></div>
+<div class="row"><b>Il se passe</b><span>Le facilitator appelle <code>AgentAccount.check()</code> : 20 dépasse ta limite de 10, donc <code>OVER_PER_TX_CAP</code>. Aucune transaction.</span></div></li>
+
+<li><div class="t">Tu reprends un attribut, puis tu coupes l'agent <span class="ko">refusé</span></div>
+<div class="row"><b>Tu fais</b><span>× sur Over 18, puis Revoke.</span>
+<b>Contrat</b><span><code>setDelegated(feuille, false)</code> puis <code>setRevoked(true)</code>, une transaction chacun.</span>
+<b>Il se passe</b><span>Le vin est refusé (<code>MISSING_ATTRIBUTE</code>), puis tout est refusé (<code>REVOKED</code>). Même si l'agent appelait l'USDC directement sans facilitator, le compte refuserait la signature.</span></div></li>
+</ol>
+
+<h2>Qui contrôle quoi</h2>
+<div class="scroll"><table>
+<tr><th>Contrat</th><th>Qui écrit dedans</th><th>Ce qu'il garde</th></tr>
+<tr><td><code>VouchRegistry</code></td><td>Seulement l'issuer Vouch</td><td>Une racine chiffrée d'attributs par humain</td></tr>
+<tr><td><code>AgentAccount</code></td><td>Seulement toi, son propriétaire</td><td>Les USDC de l'agent, ses règles, ses attributs délégués, révoqué ou non</td></tr>
+<tr><td>ERC-8004 (déjà sur Arc)</td><td>Toi (via la factory)</td><td>L'identité de l'agent, un NFT à toi</td></tr>
+<tr><td>USDC (Arc)</td><td></td><td>La monnaie, et le gas</td></tr>
+</table></div>
+<p>Vouch ne peut ni bouger tes fonds, ni changer tes règles, ni agir à la place de ton agent. Il ne fait qu'attester que tu as été vérifié.</p>
+
+<h2>La phrase de fin</h2>
+<p class="one">x402 says how an agent pays. Vouch says whether it may.</p>
+
+<p style="margin-top:40px;color:var(--muted);font-size:14px">Pour aller plus loin : <a href="index.html">la doc complète</a>.</p>
+</main></body>
+</html>
