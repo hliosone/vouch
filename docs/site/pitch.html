@@ -59,9 +59,13 @@ a{color:var(--blue)}
 <b>Il se passe</b><span>La signature autorise exactement le montant à verser. La transaction fait tout le reste d'un coup.</span>
 <b>Contrat</b><span><code>AgentAccountFactoryV2.setup(...)</code> : inscrit l'agent dans ERC-8004, déploie son <code>AgentAccount</code> avec tes règles (10 par paiement, 30 de budget, marchands, expiration), le finance, et te donne le NFT d'identité.</span></div></li>
 
+<li><div class="t">Tu donnes son pass à l'agent</div>
+<div class="row"><b>Tu fais</b><span>Copy agent bundle, tu le colles dans Claude.</span>
+<b>Il se passe</b><span>Claude appelle <code>use_agent_bundle</code>. Le bundle contient l'adresse du compte, l'agentId et les preuves des attributs que tu lui prêtes (sans les autres). La clé de l'agent reste dans le serveur MCP, jamais dans la conversation.</span></div></li>
+
 <li><div class="t">L'agent regarde ce qu'il peut acheter</div>
 <div class="row"><b>Tu dis</b><span>À Claude : "Qu'est-ce que tu peux acheter ?"</span>
-<b>Il se passe</b><span>Claude appelle l'outil <code>list_offers</code> du serveur MCP. Il n'a jamais la clé de l'agent, seulement 3 outils.</span></div></li>
+<b>Il se passe</b><span>Claude appelle l'outil <code>list_offers</code> du serveur MCP. Il n'a jamais la clé de l'agent, seulement 4 outils.</span></div></li>
 
 <li><div class="t">L'agent achète le vin <span class="ok">payé</span></div>
 <div class="row"><b>Tu dis</b><span>"Achète-moi le Pinot Noir."</span>
