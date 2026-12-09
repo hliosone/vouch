@@ -27,6 +27,128 @@ enforced off-chain. Merchants that must sell only to adults or only within the E
 
 Only a salted root goes on-chain: no name, birth date or country. The interface between all parts is [SPEC.md](SPEC.md).
 
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph off["Off-chain"]
+    wallet["EUDI wallet<br/>(PID, SD-JWT VC)"]
+    dash["Dashboard<br/>(human, MetaMask)"]
+    issuer["Vouch issuer<br/>(OID4VP, predicates)"]
+    euv["EU reference verifier"]
+    agent["AI agent<br/>(MCP tools or CLI)"]
+    merchant["Merchant API / Shopify pay"]
+    fac["Vouch facilitator<br/>(x402 fork + hooks)"]
+    shop["Shopify admin"]
+  end
+  subgraph arc["Arc Testnet"]
+    reg["VouchRegistry<br/>salted root per human"]
+    acct["AgentAccount<br/>policy + ERC-1271"]
+    usdc["USDC 0x3600<br/>EIP-3009"]
+    id["ERC-8004<br/>agent identity"]
+  end
+  dash -- "1 sign request" --> issuer
+  wallet -- "vp_token" --> euv
+  issuer -- "verify" --> euv
+  issuer -- "attest(root)" --> reg
+  dash -- "setup / setPolicy / revoke" --> acct
+  dash -- "via factory: register" --> id
+  dash -- "bundle (delegated disclosures)" --> agent
+  agent -- "GET, 402, retry with payment" --> merchant
+  merchant -- "/verify, /settle" --> fac
+  fac -- "reads" --> reg
+  fac -- "reads" --> id
+  fac -- "check()" --> acct
+  fac -- "transferWithAuthorization" --> usdc
+  usdc -- "isValidSignature" --> acct
+  merchant -- "order paid + tx" --> shop
+```
+
+## Flows
+
+### 1. Verify the human (OpenID4VP)
+
+```mermaid
+sequenceDiagram
+  actor H as Human (dashboard)
+  participant I as Vouch issuer
+  participant V as EU verifier
+  participant W as EUDI wallet
+  participant R as VouchRegistry
+  H->>I: POST /sessions (human, EIP-191 signature)
+  I->>V: presentation request (DCQL: birthdate, nationalities; issuer_chain)
+  I-->>H: QR (openid4vp:// link)
+  W->>V: vp_token (SD-JWT, selective disclosure)
+  I->>V: poll until verified
+  Note over I: keep predicates only: over18, region<br/>salt each one, build the Merkle tree
+  I->>R: attest(human, root, expiresAt)
+  I-->>H: disclosures (key, value, salt, proof)
+```
+
+### 2. Vouch for an agent (one transaction)
+
+```mermaid
+sequenceDiagram
+  actor H as Human (MetaMask)
+  participant F as AgentAccountFactoryV2
+  participant E as ERC-8004 registry
+  participant A as AgentAccountV2
+  participant U as USDC
+  H->>H: sign EIP-2612 permit (free)
+  H->>F: setup(signer, policy, leaves, agentURI, amount, permit)
+  F->>E: register(agentURI)
+  F->>A: deploy(owner = human, signer, policy, leaves, agentId, funded)
+  F->>U: permit + transferFrom(human, account, amount)
+  F->>E: setMetadata(agentId, "vouch.account", account)
+  F->>E: transferFrom(factory, human, agentId)
+```
+
+### 3. Pay over x402
+
+```mermaid
+sequenceDiagram
+  participant G as Agent
+  participant M as Merchant
+  participant F as Vouch facilitator
+  participant A as AgentAccount
+  participant U as USDC
+  G->>M: GET /resource
+  M-->>G: 402 PAYMENT-REQUIRED (exact, eip155:5042002, extra.vouch.requiredAttributes)
+  Note over G: sign EIP-3009 from the account,<br/>wrap for ERC-1271, add extensions.vouch
+  G->>M: retry with PAYMENT-SIGNATURE
+  M->>F: POST /verify
+  Note over F: EIP-3009 only, amount and payTo match,<br/>factory account, check(), ERC-8004 identity,<br/>attestation, disclosures delegated
+  M->>F: POST /settle
+  F->>U: transferWithAuthorization(..., bytes signature)
+  U->>A: isValidSignature(digest, signature)
+  A-->>U: 0x1626ba7e (policy holds)
+  F-->>M: success, transaction
+  M-->>G: 200 + PAYMENT-RESPONSE
+```
+
+### 4. Refusals
+
+```mermaid
+sequenceDiagram
+  participant G as Agent
+  participant F as Vouch facilitator
+  participant A as AgentAccount
+  participant U as USDC
+  G->>F: 20 USDC with a 10 USDC cap
+  F->>A: check(to, value, validBefore)
+  A-->>F: OVER_PER_TX_CAP
+  F-->>G: refused, no transaction
+  G->>F: EU-only product, region not EU or not delegated
+  F-->>G: MISSING_ATTRIBUTE, no transaction
+  Note over A: the human calls setRevoked(true)
+  G->>F: any payment
+  F-->>G: REVOKED
+  G->>U: transferWithAuthorization sent directly, skipping the facilitator
+  U->>A: isValidSignature
+  A-->>U: 0xffffffff
+  U-->>G: revert "invalid signature"
+```
+
 ## Shopify plugin
 
 Merchants sell to agents from the store they already run. `apps/shopify` is a pay service for any Shopify store:
