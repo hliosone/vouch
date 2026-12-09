@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react'
 import { ShopifySection } from '@/components/shopify-section'
-import { BadgeCheck, Check, ExternalLink, ScrollText, Tags, X, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, Check, ScrollText, Tags, type LucideIcon } from 'lucide-react'
 import { AgentPass } from '@/components/agent-pass'
 import { ArcDivider, SiteFooter, SiteHeader } from '@/components/site-chrome'
 import { LinkButton, NetworkPill, Pill } from '@/components/ui'
 import { X402Strip } from '@/components/x402-strip'
 import { cn } from '@/lib/cn'
 
-const TX = 'https://explorer.testnet.arc.io/tx/'
 
 // The three checks of the hero strip, in the same order, each with what it looks like.
 const POINTS: { icon: LucideIcon; check: string; title: string; text: string; demo: ReactNode }[] = [
@@ -65,16 +64,7 @@ const STEPS = [
   ['Refuse', 'Over the cap, missing attribute, revoked: refused with the exact reason. Even a direct call to USDC that skips the facilitator reverts.'],
 ]
 
-const LIVE: { step: string; result: string; ok: boolean; tx?: string }[] = [
-  { step: 'Pay 5 USDC for an API that requires EU region', result: 'Paid', ok: true, tx: '0xb977de1a42c14d27a84c5d882e0250f4f532bbf446f550fa818d69160715a4f5' },
-  { step: 'Pay 20 USDC with a 10 USDC cap', result: 'OVER_PER_TX_CAP', ok: false },
-  { step: 'Buy 18+ wine on Shopify, agent without Over 18', result: 'MISSING_ATTRIBUTE', ok: false },
-  { step: 'Buy the same wine, delegated agent', result: 'Paid, order #1011', ok: true, tx: '0xe44fae66bf75c6861607b4c3f2d09b11781c3566e0a137fbc88a38011e62a637' },
-  { step: 'Pay after the human revoked the agent', result: 'REVOKED', ok: false },
-  { step: 'Call USDC directly, no facilitator', result: 'Reverted on-chain', ok: false, tx: '0xaeb866c4fccee02a4bffe03f64a517c5dc83ded261eb5fdee7ff31d2efc2da5f' },
-]
 
-const short = (h: string) => `${h.slice(0, 6)}...${h.slice(-4)}`
 
 function Section({ id, title, intro, children, className }: { id: string; title: string; intro?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -203,49 +193,6 @@ function Steps() {
   )
 }
 
-function Live() {
-  return (
-    <Section id="live" title="Live on Arc Testnet" intro="One run of the demo. Refusals happen before any transaction, except the last one, which the contract itself rejects.">
-      <div className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-[var(--shadow-card)]">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5 sm:px-6">
-          <span className="text-[13px] font-[680] text-muted">Demo run</span>
-          <span className="text-[13px] font-[650] text-muted">
-            <span className="text-in">2 paid</span>, <span className="text-alert">4 refused</span>
-          </span>
-        </div>
-        <ul className="divide-y divide-line">
-          {LIVE.map((r) => (
-            <li key={r.step} className="grid grid-cols-[32px_1fr] items-start gap-x-3 gap-y-2 px-5 py-4 sm:px-6 md:grid-cols-[32px_1fr_auto_150px] md:items-center md:gap-x-5">
-              <span
-                className={cn('grid size-8 place-items-center rounded-full', r.ok ? 'text-in' : 'text-alert')}
-                style={{ background: `color-mix(in srgb, var(--${r.ok ? 'in' : 'alert'}) 12%, transparent)` }}
-              >
-                {r.ok ? <Check className="size-4" strokeWidth={2.6} aria-label="Paid" /> : <X className="size-4" strokeWidth={2.6} aria-label="Refused" />}
-              </span>
-              <p className="pt-1 text-[15px] leading-[1.45] text-ink md:pt-0">{r.step}</p>
-              <div className="col-start-2 flex flex-wrap items-center justify-between gap-3 md:contents">
-                <Pill tone={r.ok ? 'in' : 'alert'} className={cn(!r.ok && r.result.includes('_') && 'font-mono text-[11.5px]')}>
-                  {r.result}
-                </Pill>
-                <span className="md:text-right">
-                  {r.tx ? (
-                    <a href={TX + r.tx} target="_blank" rel="noreferrer" title={r.tx} className="inline-flex min-h-9 items-center gap-1.5 font-mono text-[13px] text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
-                      {short(r.tx)}
-                      <ExternalLink className="size-3.5 text-muted" strokeWidth={2} aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <span className="text-[13px] text-muted">No transaction</span>
-                  )}
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Section>
-  )
-}
-
 export default function Landing() {
   return (
     <>
@@ -264,8 +211,6 @@ export default function Landing() {
         <Steps />
         <ArcDivider />
         <ShopifySection />
-        <ArcDivider />
-        <Live />
       </main>
       <SiteFooter />
     </>

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vouch": {
+      "command": "npx",
+      "args": ["tsx", "apps/agent/src/mcp.ts"]
+    }
+  }
+}
