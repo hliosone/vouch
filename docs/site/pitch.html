@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vouch en 5 minutes</title>
+<title>Vouch pitch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Montserrat:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -30,73 +30,86 @@ tr:last-child td{border-bottom:0}
 .scroll{overflow-x:auto}
 ul{padding-left:20px}li{margin-bottom:6px}
 a{color:var(--blue)}
+.cue{margin:18px 0 8px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 8%,transparent);color:var(--blue);font-weight:650;font-size:14.5px}
+h3{font:700 18px/1.3 Montserrat,sans-serif;margin:30px 0 6px}
+.say p{font-size:17px;line-height:1.7;margin:0 0 12px}
+.close{font:700 22px/1.3 Montserrat,sans-serif;color:var(--blue);margin:24px 0}
 </style>
 </head>
-<body><main>
-
-<h1>Vouch en 5 minutes</h1>
-<p class="lede">Ce qu'on a construit, et ce qui se passe à chaque étape de la démo.</p>
-<p class="one"><b>L'idée :</b> x402 permet à un agent IA de payer, mais sa clé peut tout payer à n'importe qui. Vouch ajoute la permission : l'humain prouve qui il est, prête certains attributs à son agent et fixe ses règles. L'agent paie seul, et tout ce qui sort des règles est refusé, jusque dans le contrat.</p>
-
-<h2>Ce qu'on a créé</h2>
+<body><main class="say">
+<h1>Vouch: the pitch</h1>
+<p></p>
+<p class="lede">About 4 minutes, read aloud. Blue lines are what you do on screen.</p>
+<p></p>
+<h2>1. The problem (30 s)</h2>
+<p></p>
+<div class="cue">Landing page.</div>
+<p> AI agents are starting to pay for things on their own. x402 makes that easy: a server answers &quot;402, payment required&quot;, the agent signs a USDC payment, and it gets the resource. But there is a gap. x402 tells you <b>how</b> an agent pays, not <b>whether it is allowed to</b>.</p>
+<p> Today the agent holds a key, and that key can sign any amount, to anyone, up to the whole balance. One prompt injection and the wallet is empty. And on the merchant side, a shop that may only sell wine to adults, or a service that may only serve EU customers, has no way to ask an agent who it is acting for. Circle&#x27;s agent wallet policies help, but they run off-chain and only on mainnet.</p>
+<p></p>
+<h2>2. What we built (45 s)</h2>
+<p></p>
+<div class="cue">Scroll to &quot;Three checks before any USDC moves&quot;, then the Arc Studio tab.</div>
+<p> Vouch is the permission layer for x402 on Arc. Three ideas.</p>
+<p> First, <b>a verified human</b>. You prove your attributes once with your European digital identity wallet. We keep only yes or no answers, like &quot;over 18&quot; or &quot;EU region&quot;, and we write a salted Merkle root on Arc. No name, no birth date, no country ever touches the chain.</p>
+<p> Second, <b>an agent with its own smart account</b>. The human owns it, the agent can only sign for it, and the rules live in the contract: a cap per payment, a total budget, the merchants it may pay, an expiry, and a kill switch. Every USDC transfer from that account asks the contract first, through ERC-1271. So the rules hold even if the agent is compromised, and even if someone skips our server entirely.</p>
+<p> Third, <b>merchants set requirements</b>. In the x402 offer, a merchant says &quot;this product needs over 18&quot; or &quot;EU only&quot;. Our facilitator, a fork of the x402 reference implementation that we extended, checks the agent&#x27;s identity, its human&#x27;s attestation and the attributes that human delegated, before any money moves.</p>
+<p> All three contracts were written, tested, audited and deployed with Arc Studio, straight from its CLI. And we ship a Shopify plugin, so merchants get this from the store they already run.</p>
+<p></p>
+<h2>3. Live demo (2 min 30 s)</h2>
+<p></p>
+<h3>Verify</h3>
+<p></p>
+<div class="cue">Dashboard, Verify with EU wallet, scan the QR with Paradym, accept.</div>
+<p> I start as the human. I sign a free message so the issuer knows I own this address, and I scan the QR with my EU identity wallet. The wallet only shares my birth date and nationality, and the EU reference verifier checks the credential. Vouch turns that into two answers: over 18, yes; EU region, no, my nationality is outside the EU. Those answers are salted, hashed into a Merkle tree, and only the root is written to the VouchRegistry contract on Arc. You can see the transaction here.</p>
+<p></p>
+<h3>Vouch for an agent</h3>
+<p></p>
+<div class="cue">Agent card: signer address, 10 per payment, 30 budget, 10 USDC, both attributes, Create agent. Point at the signing guide card while MetaMask opens.</div>
+<p> Now I vouch for my agent. I give it a cap of 10 USDC per payment, a budget of 30, one merchant, and I lend it both attributes. Vouch tells me exactly what I am signing. First a free permit: it lets our factory move exactly 10 USDC into the new account. Then one transaction. In that single transaction the factory registers the agent in ERC-8004, the identity standard already live on Arc, deploys its smart account with my rules, funds it, links the identity to the account, and hands me the identity NFT. The agent now has a pass: its account, its rules, and the attributes I lent it.</p>
+<p></p>
+<h3>Hand the pass to the agent</h3>
+<p></p>
+<div class="cue">Copy agent bundle, switch to Claude Desktop, paste it with &quot;Here is your Vouch agent.&quot;</div>
+<p> My agent here is Claude, connected to Vouch through an MCP server. I hand it its bundle: the account address, its agent id, and the proofs for the attributes I delegated. Notice what Claude does not get: the signing key never enters the chat. Claude only has tools.</p>
+<p></p>
+<h3>Pay</h3>
+<p></p>
+<div class="cue">Claude: &quot;What can you buy?&quot;, then &quot;Buy me the Pinot Noir.&quot; Then the Shopify admin order.</div>
+<p> Claude lists the offers, with their price and what each merchant requires. I ask for the Pinot Noir. The Shopify store answers 402: 4.50 USDC, over 18 required. The agent signs a USDC transfer on behalf of its account and attaches its over 18 proof. Our facilitator checks the policy, the ERC-8004 identity, my attestation and the proof, then settles. USDC asks the agent&#x27;s account whether the signature is valid, the contract checks the rules, and the payment lands in one block. In Shopify the order is marked paid, with the Arc transaction in its note.</p>
+<p></p>
+<h3>Refusals</h3>
+<p></p>
+<div class="cue">Claude: &quot;Buy the EU travel eSIM.&quot;</div>
+<p> Now the eSIM. This merchant requires EU region, and my credential says otherwise. Refused, missing attribute, and nothing moved on-chain.</p>
+<p></p>
+<div class="cue">Claude: &quot;Get the EU full report for 20 USDC.&quot;</div>
+<p> The full report costs 20 USDC. My rule says 10 per payment. Refused, over the per transaction cap. This is not the AI being careful: the contract would refuse it anyway.</p>
+<p></p>
+<div class="cue">Dashboard: take back Over 18 with the cross, then Claude: &quot;Buy the Pinot Noir again.&quot;</div>
+<p> I can change my mind at any time. I take back over 18 from this agent, one transaction, and the same wine is now refused.</p>
+<p></p>
+<div class="cue">Dashboard: Revoke, then Claude: &quot;Buy a postcard.&quot;</div>
+<p> And if something feels wrong, one click and the agent is off. Revoked, for every merchant, in the next block.</p>
+<p></p>
+<h3>Close</h3>
+<p></p>
+<div class="cue">Restore, then show the Activity timeline.</div>
+<p> Every payment and every refusal is here, with its exact reason. The human stays in control, the merchant knows who it is selling to, and the agent still pays on its own.</p>
+<p></p>
+<p class="close">x402 says how an agent pays. Vouch says whether it may.</p>
+<p></p>
+<h2>Likely questions</h2>
+<p></p>
 <ul>
-<li><b>3 contrats sur Arc</b>, faits par Arc Studio : <code>VouchRegistry</code> (les preuves d'identité chiffrées), <code>AgentAccountFactory</code> V1 et V2 (crée les comptes d'agents), <code>AgentAccount</code> (un compte par agent, qui applique les règles).</li>
-<li><b>Un facilitator x402</b> : le serveur de référence x402, forké et étendu avec les contrôles Vouch. C'est lui qui règle les paiements.</li>
-<li><b>Un issuer d'identité</b> : vérifie ton wallet européen (EUDI) via le verifier officiel de l'UE.</li>
-<li><b>Un plugin Shopify</b> et une API marchand de démo, qui exigent des attributs par produit.</li>
-<li><b>Un dashboard</b> pour l'humain, et un <b>serveur MCP</b> pour qu'un agent IA (Claude) paie avec Vouch.</li>
+<li><b>What if your facilitator lies?</b> It cannot move money outside the policy: the agent&#x27;s account checks every</li>
+<p>transfer on-chain. We showed a direct call to USDC, skipping the facilitator, being reverted.</p>
+<li><b>What does Vouch control?</b> Only attestations. We cannot move funds, change rules or act for an agent.</li>
+<li><b>What is on-chain about me?</b> A salted root and the agent&#x27;s public rules. No personal data.</li>
+<li><b>Why not Safe or Circle policies?</b> Safe7579 is not documented on Arc; Circle agent wallet policies are off-chain</li>
+<p>and mainnet only. Vouch works with the standard x402 exact scheme and Arc&#x27;s own USDC.</p>
+<p></p>
 </ul>
-
-<h2>La démo, étape par étape</h2>
-<ol class="steps">
-<li><div class="t">Tu prouves tes attributs</div>
-<div class="row"><b>Tu fais</b><span>Verify with EU wallet, tu scannes avec Paradym.</span>
-<b>Il se passe</b><span>L'issuer fait vérifier ton PID par le verifier de l'UE, garde juste des oui/non (Over 18, EU region) et jette le reste.</span>
-<b>Contrat</b><span><code>VouchRegistry.attest(toi, racine, expiration)</code> : seule une empreinte chiffrée va sur Arc.</span></div></li>
-
-<li><div class="t">Tu crées ton agent</div>
-<div class="row"><b>Tu fais</b><span>Create agent : une signature gratuite, puis une transaction.</span>
-<b>Il se passe</b><span>La signature autorise exactement le montant à verser. La transaction fait tout le reste d'un coup.</span>
-<b>Contrat</b><span><code>AgentAccountFactoryV2.setup(...)</code> : inscrit l'agent dans ERC-8004, déploie son <code>AgentAccount</code> avec tes règles (10 par paiement, 30 de budget, marchands, expiration), le finance, et te donne le NFT d'identité.</span></div></li>
-
-<li><div class="t">Tu donnes son pass à l'agent</div>
-<div class="row"><b>Tu fais</b><span>Copy agent bundle, tu le colles dans Claude.</span>
-<b>Il se passe</b><span>Claude appelle <code>use_agent_bundle</code>. Le bundle contient l'adresse du compte, l'agentId et les preuves des attributs que tu lui prêtes (sans les autres). La clé de l'agent reste dans le serveur MCP, jamais dans la conversation.</span></div></li>
-
-<li><div class="t">L'agent regarde ce qu'il peut acheter</div>
-<div class="row"><b>Tu dis</b><span>À Claude : "Qu'est-ce que tu peux acheter ?"</span>
-<b>Il se passe</b><span>Claude appelle l'outil <code>list_offers</code> du serveur MCP. Il n'a jamais la clé de l'agent, seulement 4 outils.</span></div></li>
-
-<li><div class="t">L'agent achète le vin <span class="ok">payé</span></div>
-<div class="row"><b>Tu dis</b><span>"Achète-moi le Pinot Noir."</span>
-<b>Il se passe</b><span>Shopify répond 402 : 4,50 USDC, Over 18 exigé. L'agent signe un paiement USDC au nom de son compte et joint la preuve Over 18. Le facilitator vérifie, puis règle.</span>
-<b>Contrat</b><span><code>USDC.transferWithAuthorization(...)</code> ; l'USDC demande à ton compte <code>isValidSignature</code>, qui vérifie la clé et les règles. La commande Shopify passe en payée avec le lien de la transaction.</span></div></li>
-
-<li><div class="t">L'agent achète l'eSIM UE <span class="ko">refusé</span></div>
-<div class="row"><b>Il se passe</b><span>Le produit exige EU region, ta nationalité n'est pas UE : <code>MISSING_ATTRIBUTE</code>. Aucune transaction.</span></div></li>
-
-<li><div class="t">L'agent prend le rapport à 20 USDC <span class="ko">refusé</span></div>
-<div class="row"><b>Il se passe</b><span>Le facilitator appelle <code>AgentAccount.check()</code> : 20 dépasse ta limite de 10, donc <code>OVER_PER_TX_CAP</code>. Aucune transaction.</span></div></li>
-
-<li><div class="t">Tu reprends un attribut, puis tu coupes l'agent <span class="ko">refusé</span></div>
-<div class="row"><b>Tu fais</b><span>× sur Over 18, puis Revoke.</span>
-<b>Contrat</b><span><code>setDelegated(feuille, false)</code> puis <code>setRevoked(true)</code>, une transaction chacun.</span>
-<b>Il se passe</b><span>Le vin est refusé (<code>MISSING_ATTRIBUTE</code>), puis tout est refusé (<code>REVOKED</code>). Même si l'agent appelait l'USDC directement sans facilitator, le compte refuserait la signature.</span></div></li>
-</ol>
-
-<h2>Qui contrôle quoi</h2>
-<div class="scroll"><table>
-<tr><th>Contrat</th><th>Qui écrit dedans</th><th>Ce qu'il garde</th></tr>
-<tr><td><code>VouchRegistry</code></td><td>Seulement l'issuer Vouch</td><td>Une racine chiffrée d'attributs par humain</td></tr>
-<tr><td><code>AgentAccount</code></td><td>Seulement toi, son propriétaire</td><td>Les USDC de l'agent, ses règles, ses attributs délégués, révoqué ou non</td></tr>
-<tr><td>ERC-8004 (déjà sur Arc)</td><td>Toi (via la factory)</td><td>L'identité de l'agent, un NFT à toi</td></tr>
-<tr><td>USDC (Arc)</td><td></td><td>La monnaie, et le gas</td></tr>
-</table></div>
-<p>Vouch ne peut ni bouger tes fonds, ni changer tes règles, ni agir à la place de ton agent. Il ne fait qu'attester que tu as été vérifié.</p>
-
-<h2>La phrase de fin</h2>
-<p class="one">x402 says how an agent pays. Vouch says whether it may.</p>
-
-<p style="margin-top:40px;color:var(--muted);font-size:14px">Pour aller plus loin : <a href="index.html">la doc complète</a>.</p>
+<p style="margin-top:40px;color:var(--muted);font-size:14px">More detail: <a href="index.html">full documentation</a>.</p>
 </main></body>
 </html>
