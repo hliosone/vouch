@@ -1,4 +1,4 @@
-// Header and footer, after Zecca's landing/site-chrome.tsx. The landing and the dashboard share the header; the
+// Header and footer. The landing and the dashboard share the header; the
 // dashboard puts the network pill and the wallet in its right-hand slot.
 import Link from 'next/link'
 import type { ReactNode } from 'react'

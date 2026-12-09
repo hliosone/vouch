@@ -1,5 +1,5 @@
 // The identity verifier behind one interface: the public EUDI reference verifier (live) or a demo identity (mock).
-// From Zecca services/api/src/connectors/identity/verifier.ts. Only predicates leave this module: the presentation
+// Live and mock identity verifiers. Only predicates leave this module: the presentation
 // and its claims are read here and dropped, never logged, stored or returned.
 import { randomBytes } from "node:crypto";
 import type { Attribute } from "@vouch/core";

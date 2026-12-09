@@ -9,7 +9,6 @@
 // stored or logged (requests are logged without values).
 //
 //   npx tsx scripts/test-pid-issuer/issuer.ts  -> prints the public URL; open it, fill, scan.
-// Adapted from our BSA Sentry project (FinTechathon 2026).
 import { createHash, createPrivateKey, createPublicKey, randomBytes, sign, verify, X509Certificate } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// The agent pass: Zecca's card art (components/landing/card-art.tsx) recut for Vouch. Deep navy, hairline Arc blue
+// The agent pass card. Deep navy, hairline Arc blue
 // arcs rising from the lower edge, the wordmark, the agent, the attributes it holds and its limits.
 // Sizes are in container units, so the same drawing works in the hero and on the dashboard.
 import { cn } from '@/lib/cn'

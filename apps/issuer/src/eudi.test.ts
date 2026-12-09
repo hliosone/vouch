@@ -1,4 +1,4 @@
-// Hand-made fixtures only, no real PID data. Adapted from Zecca identity/lib.test.ts.
+// Hand-made fixtures only, no real PID data.
 import { describe, expect, it } from "vitest";
 import { json64, sdJwt } from "./sdjwt.fixture.js";
 import { buildPresentationRequest, createTransaction, pollTransaction, qrUrl, readClaims, resolveSdJwt } from "./eudi.js";

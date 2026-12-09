@@ -12,7 +12,6 @@ const EU = new Set([
 
 export const isEuCountry = (code: string): boolean => EU.has(code.toUpperCase());
 
-// From Zecca services/api/src/connectors/identity/lib.ts.
 /** 18 or older at `nowMs`, counted in UTC. 29 February turns 18 on 1 March. Junk or impossible dates are never over 18. */
 export function isOver18(birthdate: string, nowMs: number): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthdate ?? "");

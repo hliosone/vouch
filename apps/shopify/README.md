@@ -1,7 +1,7 @@
 # @vouch/shopify
 
 Shopify merchant where an agent buys a product over x402 v2 (`exact`, `eip155:5042002`, USDC on Arc Testnet).
-Ported from `bsa-gate/plugins/shopify/server.mjs`: the EIP-3009 web page flow is replaced by x402, Sepolia by Arc.
+Agents pay over x402 on Arc; the order is written back through the Shopify Admin API.
 
 ## Routes
 

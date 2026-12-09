@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Zecca layout and type, recoloured with an Arc and Circle blue. Light by default, dark follows the system. */
+/* Vouch tokens: paper, ink and an Arc blue accent. Light by default, dark follows the system. */
 :root {
   --paper: #f3f5fa;
   --surface: #ffffff;

@@ -1,5 +1,5 @@
 'use client'
-// Base pieces adapted from Zecca (components/zecca/bits.tsx, landing/parts.tsx).
+// Base UI pieces.
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Check, Copy, Loader2 } from 'lucide-react'

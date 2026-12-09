@@ -1,5 +1,5 @@
 // Client for the public EUDI reference verifier backend (OpenID4VP 1.0 + DCQL) and the reading of what it returns.
-// From Zecca services/api/src/connectors/identity/lib.ts, cut down to SD-JWT, birthdate and nationality.
+// EUDI reference verifier client, cut down to SD-JWT, birthdate and nationality.
 // The backend already verified signatures, holder binding and the nonce; this only reads the disclosed values.
 import { createHash, X509Certificate } from "node:crypto";
 import type { Claims } from "./predicates.js";
