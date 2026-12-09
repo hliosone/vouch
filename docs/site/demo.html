@@ -20,70 +20,88 @@
 <p class="lede">Le script de <code>docs/DEMO.md</code>, scène par scène: ce qui est à l’écran, quoi dire en deux ou trois phrases, et ce qui se passe vraiment dessous. Puis les questions probables du jury, avec des réponses courtes.</p>
 
 <h2 id="avant">Avant d’enregistrer</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Service</th><th>URL de production (Railway)</th></tr></thead><tbody>
+<tr><td data-l="Service">Site et dashboard</td><td data-l="URL"><a href="https://web-production-8134e2cc.up.railway.app" target="_blank" rel="noreferrer">web-production-8134e2cc.up.railway.app</a> (<code>/app</code>, <code>/how-it-works.html</code>)</td></tr>
+<tr><td data-l="Service">Facilitator</td><td data-l="URL"><a href="https://facilitator-production-f6f66aa3.up.railway.app/activity" target="_blank" rel="noreferrer">facilitator-production-f6f66aa3.up.railway.app</a> (<code>/supported</code>, <code>/activity</code>)</td></tr>
+<tr><td data-l="Service">Issuer</td><td data-l="URL"><a href="https://issuer-production-53c21eef.up.railway.app/health" target="_blank" rel="noreferrer">issuer-production-53c21eef.up.railway.app</a></td></tr>
+<tr><td data-l="Service">API marchand</td><td data-l="URL"><a href="https://merchant-production-6a02263d.up.railway.app/api/brief" target="_blank" rel="noreferrer">merchant-production-6a02263d.up.railway.app/api/brief</a> (répond 402)</td></tr>
+<tr><td data-l="Service">Paiement Shopify</td><td data-l="URL"><a href="https://shopify-production-7aafdf00.up.railway.app/products" target="_blank" rel="noreferrer">shopify-production-7aafdf00.up.railway.app/products</a></td></tr>
+</tbody></table></div>
 <ol class="steps">
-<li><b>Services lancés</b> (local avec <code>scripts/dev.sh</code>, ou Railway). Vérifier <code>/health</code> sur 4020, 4021, 4022, 4023.</li>
-<li><b>Recharger l’agent</b> <code>npm run setup -w @vouch/agent -- topup AGENT 10</code>.</li>
+<li><b>Navigateur</b> MetaMask sur Arc Testnet, Paradym sur le téléphone avec le PID de test. Pour filmer un <b>Create agent</b> neuf: un compte MetaMask sans agent sauvé, ou dans la console <code>localStorage.removeItem('vouch:&lt;adresse en minuscules&gt;:agent')</code>.</li>
+<li><b>Terminal</b> à la racine du dépôt, pointé sur la production:
+<pre><code>export MERCHANT_URL=https://merchant-production-6a02263d.up.railway.app
+export SHOP_URL=https://shopify-production-7aafdf00.up.railway.app
+export WINE_VARIANT=53850313949495 CARD_VARIANT=53850314244407
+npm run setup -w @vouch/agent -- topup AGENT 10     <span class="c"># seulement si AGENT est bas</span>
+PAUSE=1 scripts/demo.sh                              <span class="c"># Entrée passe à la scène suivante</span></code></pre></li>
 <li><b>Agent rétabli</b> si la dernière répétition s’est arrêtée avant la scène 8, lancer <code>npm run setup -w @vouch/agent -- restore AGENT</code>, sinon la scène 1 sera <span class="reason">REVOKED</span>.</li>
-<li><b>Budget et expiration</b> une recharge ne remet pas <code>spent()</code> à zéro (elle monte <code>funded</code> et le solde ensemble). Chaque répétition dépense 5 + 3 = 8 USDC sur un budget de 30. Après trois répétitions, la scène 4 tombe en <span class="reason">OVER_BUDGET</span>. La policy expire aussi 24 h après sa création (<span class="reason">EXPIRED</span>, et déjà dans les 5 dernières minutes). <code>npm run setup -w @vouch/agent</code> sans argument renouvelle une policy expirée; sinon créer un agent neuf.</li>
-<li><b>Variables de <code>demo.sh</code></b> <code>WINE_VARIANT</code> et <code>CARD_VARIANT</code> (ids via <code>GET :4023/products</code>).</li>
-<li><b>Onglets prêts</b> dashboard <code>/app</code> avec MetaMask sur Arc Testnet (un autre wallet que <code>HUMAN_ADDRESS</code>), explorer, admin Shopify sur la page des commandes, page d’architecture <code>/how-it-works.html</code>.</li>
+<li><b>Expiration</b> la policy des agents CLI dure 24 h depuis leur setup (2026-12-08 vers 18:20 CET). Si une scène dit <span class="reason">EXPIRED</span> (déjà dans les 5 dernières minutes, car <code>validBefore</code> = maintenant + 300 s), relancer <code>npm run setup -w @vouch/agent</code>: il renouvelle la policy.</li>
+<li><b>Budget</b> une recharge ne remet pas <code>spent()</code> à zéro, elle monte <code>funded</code> et le solde ensemble. Chaque répétition dépense 5 + 3 = 8 USDC sur 30. Après trois répétitions, la scène 4 tombe en <span class="reason">OVER_BUDGET</span>: monter le budget avec <code>setPolicy</code> ou créer un agent neuf.</li>
+<li><b>Onglets prêts</b> explorer Arc, commandes de l’admin Shopify, app Arc Studio « Vouch AI Agent Permissions ».</li>
 </ol>
-<div class="callout ko"><b>Piège: deux humains différents</b>Le dashboard a son propre humain et son propre agent (#898445). Les scènes de <code>demo.sh</code> utilisent les agents de la CLI (AGENT #898443, AGENT_NODELEG). Le bouton <b>Revoke</b> du dashboard coupe donc l’agent du dashboard, pas AGENT. Dans <code>demo.sh</code>, c’est la scène 5 qui révoque AGENT, avec la même fonction <code>setRevoked(true)</code>. Dire: « je clique ici, et la CLI fait exactement le même appel pour l’agent du terminal ».</div>
+<div class="callout ko"><b>Piège: deux humains différents</b>Le dashboard a son propre humain et son propre agent. Les scènes de <code>demo.sh</code> utilisent les agents de la CLI (AGENT #898443, AGENT_NODELEG). Le bouton <b>Revoke</b> du dashboard coupe donc l’agent du dashboard, pas AGENT. Dans <code>demo.sh</code>, c’est la scène 5 qui révoque AGENT, avec la même fonction <code>setRevoked(true)</code>. Dire: « je clique ici, et la CLI fait exactement le même appel pour l’agent du terminal ».</div>
 
 <h2 id="scenes">Les scènes</h2>
 
 <div class="scene"><div class="tc">0:00<span>Landing</span></div><div>
 <h3>Le problème</h3>
-<div class="callout say">« Les agents IA savent déjà payer avec x402. Mais la clé d’un agent peut signer n’importe quel montant, vers n’importe qui. Vouch ajoute la permission: pour qui l’agent agit, ce qu’il a le droit de dépenser, et ce que le marchand exige. »</div>
+<div class="callout say">« Les agents IA savent déjà payer avec x402. Mais la clé d’un agent peut signer n’importe quel montant, vers n’importe qui. Vouch ajoute la couche de permission qui manque: pour qui l’agent agit, ce qu’il a le droit de dépenser, et ce que le marchand exige. »</div>
 <p class="small muted">Dessous: rien encore. La landing montre le passe d’agent et le paiement 0xb977...a4f5.</p>
 </div></div>
 
-<div class="scene"><div class="tc">0:20<span>Architecture</span></div><div>
+<div class="scene"><div class="tc">0:20<span>How it works</span></div><div>
 <h3>Le flow payeur</h3>
-<div class="callout say">« L’humain se vérifie une fois avec son wallet d’identité européen. Il obtient une racine salée sur Arc, donne à son agent un smart account avec une policy, et ne lui délègue que certains attributs. Le facilitator est un fork du facilitator x402 de référence, étendu avec les contrôles Vouch. »</div>
+<div class="callout say">« L’humain se vérifie une fois avec son wallet d’identité européen, donne à son agent un smart account avec des règles, et ne lui prête que certains attributs. Notre facilitator est un fork du facilitator x402 de référence, étendu avec les contrôles Vouch. »</div>
 <p class="small muted">Dessous: OpenID4VP vers le verifier de l’UE, <code>VouchRegistry.attest</code>, <code>AgentAccountFactoryV2.setup</code>, hooks <code>onBeforeVerify</code> et <code>onBeforeSettle</code>. <a href="index.html#architecture">Schéma</a>.</p>
 </div></div>
 
-<div class="scene"><div class="tc">0:45<span>Arc Studio</span></div><div>
+<div class="scene"><div class="tc">0:40<span>Arc Studio</span></div><div>
 <h3>Les contrats</h3>
-<div class="callout say">« Les contrats ont été écrits, testés, audités et déployés avec Arc Studio, depuis sa CLI. Il y a 94 tests Foundry. »</div>
-<p class="small muted">Session <code>vouch-contracts</code>, app « Vouch AI Agent Permissions », puis <code>arc-studio pull</code> (<code>contracts/README.md</code>).</p>
+<div class="callout say">« Les contrats ont été écrits, testés, audités et déployés avec Arc Studio, depuis sa CLI. »</div>
+<p class="small muted">Session <code>vouch-contracts</code>, app « Vouch AI Agent Permissions », puis <code>arc-studio pull</code>. 94 tests Foundry au total (<code>contracts/README.md</code>).</p>
 </div></div>
 
-<div class="scene"><div class="tc">1:00<span>Dashboard</span></div><div>
-<h3>Vérifier et créer l’agent</h3>
-<div class="callout say">« Je vérifie mon identité: ici l’identité démo, clairement étiquetée. Puis je crée l’agent: 10 USDC maximum par paiement, 30 de budget, 24 heures, et je lui délègue over18 et region. Une signature gratuite et une seule transaction: le compte est créé, financé et enregistré dans ERC-8004. »</div>
-<p class="small muted">Dessous: signature EIP-191 puis <code>attest</code> payé par l’issuer; signature Permit EIP-2612 puis <code>setup(...)</code>. DEMO.md parle encore de « Fund, register »: avec le dashboard actuel, les deux sont dans <b>Create agent</b>. <a href="dashboard.html#create">Détail</a>.</p>
+<div class="scene"><div class="tc">0:55<span>Dashboard, Paradym</span></div><div>
+<h3>Verify with EU wallet</h3>
+<div class="callout say">« Un vrai credential de test européen, vérifié par le verifier de référence de l’UE. Seules des réponses oui ou non arrivent sur Arc, sous forme de racine salée. »</div>
+<p class="small muted">Dessous: signature EIP-191 gratuite, <code>POST /sessions</code>, QR <code>openid4vp://</code> scanné par Paradym, requête DCQL (<code>birthdate</code>, <code>nationalities</code>), <code>derivePredicates</code>, <code>attest</code> payé par l’issuer. Avec la nationalité <code>CH</code> proposée par défaut dans le formulaire du PID de test, la tuile <b>EU region</b> affiche <b>No</b> (<code>NON_EU</code>): c’est attendu. <a href="identite.html#oid4vp">Détail</a>.</p>
 </div></div>
 
-<div class="scene"><div class="tc">1:30<span>Terminal, scènes 1 et 2</span></div><div>
+<div class="scene"><div class="tc">1:20<span>Create agent</span></div><div>
+<h3>Une signature, une transaction</h3>
+<div class="callout say">« Une signature et une transaction: le smart account, ses règles, son financement et une identité ERC-8004. »</div>
+<p class="small muted">Dessous: Permit EIP-2612 gratuit, puis <code>AgentAccountFactoryV2.setup(...)</code>: register, <code>new AgentAccountV2</code>, permit et transfert, <code>setMetadata("vouch.account")</code>, NFT à l’humain. <a href="dashboard.html#create">Détail</a>.</p>
+</div></div>
+
+<div class="scene"><div class="tc">1:40<span>Terminal, scènes 1 et 2</span></div><div>
 <h3>Payé, puis refusé par le plafond</h3>
-<div class="callout say">« L’agent paie 5 USDC pour une API réservée à l’UE: réglé sur Arc en un bloc. Il essaie 20: refusé, OVER_PER_TX_CAP, et aucune transaction. »</div>
+<div class="callout say">« L’agent paie 5 USDC pour une API réservée à l’UE: réglé en un bloc. 20 USDC est refusé: OVER_PER_TX_CAP, rien ne bouge. »</div>
 <p class="small muted">Dessous: 402, signature de la clé de l’agent emballée pour le compte, <code>/verify</code>, <code>/settle</code>, <code>USDC.transferWithAuthorization(bytes)</code>, <code>isValidSignature</code>. Pour 20: <code>check()</code> renvoie 4, le hook abandonne. <a class="tx" href="https://explorer.testnet.arc.io/tx/0xb977de1a42c14d27a84c5d882e0250f4f532bbf446f550fa818d69160715a4f5" target="_blank" rel="noreferrer" title="0xb977de1a42c14d27a84c5d882e0250f4f532bbf446f550fa818d69160715a4f5">0xb977...a4f5</a></p>
 </div></div>
 
-<div class="scene"><div class="tc">1:55<span>Scènes 3, 4, admin Shopify</span></div><div>
+<div class="scene"><div class="tc">2:00<span>Scènes 3, 4, admin Shopify</span></div><div>
 <h3>L’attribut du marchand</h3>
-<div class="callout say">« Un agent qui n’a pas reçu over18 ne peut pas acheter le vin: MISSING_ATTRIBUTE. L’agent délégué l’achète, et la commande Shopify est marquée payée avec la transaction Arc. »</div>
+<div class="callout say">« Sans la délégation over18, pas de vin: MISSING_ATTRIBUTE. Avec, la commande est marquée payée avec la transaction Arc. »</div>
 <p class="small muted">Dessous: metafield <code>vouch.attributes = {"over18":"true"}</code>, aucune disclosure chez AGENT_NODELEG. Puis commande brouillon complétée, note avec le hash, metafield <code>vouch.tx_hash</code>. <a class="tx" href="https://explorer.testnet.arc.io/tx/0xe44fae66bf75c6861607b4c3f2d09b11781c3566e0a137fbc88a38011e62a637" target="_blank" rel="noreferrer" title="0xe44fae66bf75c6861607b4c3f2d09b11781c3566e0a137fbc88a38011e62a637">0xe44f...a637</a> (#1011)</p>
 </div></div>
 
-<div class="scene"><div class="tc">2:20<span>Revoke, scène 6</span></div><div>
+<div class="scene"><div class="tc">2:25<span>Scènes 5 et 6, ou Revoke</span></div><div>
 <h3>Un clic et l’agent est coupé</h3>
 <div class="callout say">« Un clic, et l’agent est coupé: REVOKED. Il n’y a rien à attendre, c’est le compte lui-même qui refuse. »</div>
 <p class="small muted">Dessous: <code>setRevoked(true)</code>; puis <code>check()</code> renvoie 1. <a class="tx" href="https://explorer.testnet.arc.io/tx/0x4720bb99360207f1d3497d652ff94f9d507a52d5150f15bf5b5e2881abbbbb12" target="_blank" rel="noreferrer" title="0x4720bb99360207f1d3497d652ff94f9d507a52d5150f15bf5b5e2881abbbbb12">0x4720...bb12</a></p>
 </div></div>
 
-<div class="scene"><div class="tc">2:35<span>Scène 7, explorer</span></div><div>
+<div class="scene"><div class="tc">2:40<span>Scène 7, explorer</span></div><div>
 <h3>Sans le facilitator</h3>
 <div class="callout say">« Même si on saute le facilitator et qu’on appelle USDC directement, ça échoue: le compte rejette la signature on-chain. La règle n’est pas dans notre serveur, elle est dans le contrat. »</div>
 <p class="small muted">Dessous: USDC appelle <code>isValidSignature</code>, <code>check()</code> renvoie REVOKED, réponse <code>0xffffffff</code>, revert <code>FiatTokenV2: invalid signature</code>. <a class="tx" href="https://explorer.testnet.arc.io/tx/0xaeb866c4fccee02a4bffe03f64a517c5dc83ded261eb5fdee7ff31d2efc2da5f" target="_blank" rel="noreferrer" title="0xaeb866c4fccee02a4bffe03f64a517c5dc83ded261eb5fdee7ff31d2efc2da5f">0xaeb8...da5f</a></p>
 </div></div>
 
-<div class="scene"><div class="tc">2:50<span>Activity, fin</span></div><div>
+<div class="scene"><div class="tc">2:55<span>Activity, fin</span></div><div>
 <h3>Tout est tracé</h3>
-<div class="callout say">« Chaque paiement et chaque refus apparaît ici, avec la raison. x402 dit comment un agent paie. Vouch dit s’il en a le droit. »</div>
-<p class="small muted">Dessous: <code>GET /activity</code> du facilitator toutes les 3 s. À l’écran: l’identité démo est une démo; tout le reste est réel sur Arc Testnet.</p>
+<div class="callout say">« Chaque paiement et chaque refus, avec sa raison. x402 dit comment un agent paie. Vouch dit s’il en a le droit. »</div>
+<p class="small muted">Dessous: <code>GET /activity</code> du facilitator toutes les 3 s. À l’écran, quand c’est le cas: l’identité démo est étiquetée; tout le reste est réel sur Arc Testnet.</p>
 </div></div>
 
 <h2 id="faq">Questions probables du jury</h2>

@@ -29,6 +29,9 @@
 </tbody></table></div>
 <p class="small muted">Chaque action utilise <code>useStep()</code>: une ligne de statut passe à « busy », puis au texte de succès, ou au message d’erreur court de viem. Chaque écriture attend son reçu (<code>confirm(hash)</code>) et échoue si la transaction revert.</p>
 
+<h2 id="guide">La carte d’aide avant MetaMask</h2>
+<p>Avant chaque demande MetaMask, une petite carte en bas à droite (<code>components/sign-guide.tsx</code>) annonce l’action et ses étapes, dans l’ordre: titre, explication, et une étiquette <b>Free signature, no gas</b> ou <b>Transaction, about 0.002 USDC gas</b>. L’étape en cours s’allume (<code>onStep</code>), puis la carte passe à fait, ou affiche l’erreur. Pratique pour la vidéo: elle dit à voix haute ce que MetaMask va demander.</p>
+
 <h2 id="connect">Connect wallet</h2>
 <div class="card flat">
 <p><b>MetaMask:</b> demande de connexion, puis changement de réseau. Pas de signature, pas de transaction.</p>
